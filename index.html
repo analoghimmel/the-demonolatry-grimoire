@@ -1,0 +1,2367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Living Grimoire" />
+  <meta name="theme-color" content="#070508" />
+  <title>Dukanté Grimoire: The Living Codex</title>
+
+  <style>
+    /* ============================================================
+       RESET & OBSIDIAN / CRIMSON / BRASS DESIGN TOKENS
+       ============================================================ */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --void: #070508;
+      --obsidian: #0f0a0e;
+      --panel: rgba(20, 13, 18, 0.86);
+      --panel-soft: rgba(18, 12, 16, 0.68);
+      --crimson-dark: #5c1118;
+      --crimson: #7f1d1d;
+      --crimson-bright: #b91c1c;
+      --brass-dim: rgba(201, 162, 75, 0.28);
+      --brass: #c9a24b;
+      --brass-bright: #e5c675;
+      --parchment: #e8dcc4;
+      --muted: #a6998a;
+      --dim: #73675c;
+      --font-display: "Cinzel", "Trajan Pro", Georgia, "Times New Roman", serif;
+      --font-body: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 18%, #220d14 0%, #0d080c 48%, #070508 100%);
+      background-attachment: fixed;
+      color: var(--parchment);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      overscroll-behavior-y: none;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      outline: none;
+    }
+
+    button { cursor: pointer; }
+
+    #ember-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .geometry-bg {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 140vmax;
+      height: 140vmax;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.06;
+      animation: slowSpin 160s linear infinite;
+    }
+
+    @keyframes slowSpin {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel {
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--brass-dim);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .panel-soft {
+      background: var(--panel-soft);
+      border: 1px solid rgba(201, 162, 75, 0.16);
+      border-radius: 12px;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding: calc(12px + var(--safe-top)) 16px 12px;
+      background: rgba(7, 5, 8, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--brass-dim);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .brand-seal {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(201, 162, 75, 0.65);
+      background: radial-gradient(circle, #2a0d14 0%, #0d070a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 0 14px rgba(153, 27, 27, 0.45);
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      letter-spacing: 0.16em;
+      color: var(--brass-bright);
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-family: var(--font-ui);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .audio-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--brass-dim);
+      background: rgba(127, 29, 29, 0.18);
+      font-family: var(--font-ui);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .audio-btn.active {
+      border-color: var(--brass);
+      background: rgba(153, 27, 27, 0.35);
+      color: var(--brass-bright);
+      box-shadow: 0 0 12px rgba(201, 162, 75, 0.22);
+    }
+
+    .audio-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--dim); }
+    .audio-btn.active .audio-dot { background: var(--brass-bright); box-shadow: 0 0 8px var(--brass-bright); }
+
+    .app-main { flex: 1; padding: 16px 16px calc(88px + var(--safe-bottom)); }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      padding-bottom: var(--safe-bottom);
+      background: rgba(7, 5, 8, 0.95);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--brass-dim);
+    }
+
+    .bottom-nav-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      height: 64px;
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--dim);
+      font-family: var(--font-display);
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: color 0.2s ease;
+    }
+
+    .nav-btn.active { color: var(--brass-bright); }
+    .nav-btn svg { width: 20px; height: 20px; }
+
+    .font-display { font-family: var(--font-display); }
+    .font-ui { font-family: var(--font-ui); }
+    .text-brass { color: var(--brass-bright); }
+    .text-muted { color: var(--muted); }
+    .text-center { text-align: center; }
+
+    .eyebrow {
+      font-family: var(--font-ui);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      color: var(--brass);
+      font-weight: 600;
+    }
+
+    .heading-xl {
+      font-family: var(--font-display);
+      font-size: 22px;
+      letter-spacing: 0.12em;
+      color: var(--parchment);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .heading-lg {
+      font-family: var(--font-display);
+      font-size: 17px;
+      letter-spacing: 0.1em;
+      color: var(--brass-bright);
+      text-transform: uppercase;
+    }
+
+    .stack-sm > * + * { margin-top: 8px; }
+    .stack-md > * + * { margin-top: 14px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .row-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .flex-1 { flex: 1; }
+
+    .btn-ritual {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--brass);
+      background: linear-gradient(135deg, #5c1118 0%, #8a1c1c 100%);
+      color: var(--parchment);
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      box-shadow: 0 6px 22px rgba(127, 29, 29, 0.45);
+      transition: transform 0.14s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-ritual:active { transform: scale(0.96); box-shadow: 0 0 26px rgba(201, 162, 75, 0.5); }
+
+    .btn-brass {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(201, 162, 75, 0.45);
+      background: rgba(201, 162, 75, 0.08);
+      color: var(--brass-bright);
+      font-family: var(--font-display);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: transform 0.14s ease, background 0.2s ease;
+    }
+
+    .btn-brass:active { transform: scale(0.96); }
+    .btn-ghost { font-family: var(--font-ui); font-size: 12px; color: var(--muted); padding: 6px 10px; border-radius: 8px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-family: var(--font-ui);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border: 1px solid var(--brass-dim);
+      background: rgba(201, 162, 75, 0.08);
+      color: var(--brass-bright);
+    }
+
+    .badge.Fire { border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.12); color: #fca5a5; }
+    .badge.Water { border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.12); color: #bae6fd; }
+    .badge.Air { border-color: rgba(203, 213, 225, 0.4); background: rgba(203, 213, 225, 0.1); color: #e2e8f0; }
+    .badge.Earth { border-color: rgba(163, 163, 128, 0.5); background: rgba(163, 163, 128, 0.14); color: #e5e5cb; }
+    .badge.Spirit { border-color: rgba(192, 132, 252, 0.5); background: rgba(192, 132, 252, 0.14); color: #e9d5ff; }
+    .badge.family-badge { border-color: rgba(201, 162, 75, 0.35); background: rgba(127, 29, 29, 0.22); color: var(--brass-bright); }
+    .badge.Simple { border-color: rgba(52, 211, 153, 0.45); background: rgba(16, 185, 129, 0.12); color: #a7f3d0; }
+    .badge.Intermediate { border-color: rgba(229, 198, 117, 0.45); background: rgba(201, 162, 75, 0.12); color: var(--brass-bright); }
+    .badge.Elaborate { border-color: rgba(248, 113, 113, 0.45); background: rgba(185, 28, 28, 0.2); color: #fecaca; }
+
+    .dossier-section { border-top: 1px solid rgba(201, 162, 75, 0.18); padding-top: 12px; }
+    .ritual-card { overflow: hidden; transition: border-color 0.2s ease; }
+    .ritual-card.expanded { border-color: var(--brass); }
+    .ritual-step-list { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--parchment); }
+    .ritual-step-list li { line-height: 1.48; }
+
+    .entity-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 8px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .entity-strip::-webkit-scrollbar { display: none; }
+
+    .entity-pill {
+      flex-shrink: 0;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(201, 162, 75, 0.22);
+      background: rgba(15, 10, 14, 0.78);
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      transition: all 0.2s ease;
+    }
+    .entity-pill.active {
+      border-color: var(--brass-bright);
+      background: rgba(127, 29, 29, 0.42);
+      color: var(--brass-bright);
+      box-shadow: 0 0 14px rgba(153, 27, 27, 0.45);
+    }
+
+    .altar-stage {
+      position: relative;
+      width: 290px;
+      height: 290px;
+      margin: 0 auto;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, rgba(127, 29, 29, 0.22) 0%, rgba(15, 10, 14, 0.92) 64%, rgba(7, 5, 8, 1) 100%);
+      border: 1px solid rgba(201, 162, 75, 0.45);
+      box-shadow: 0 0 42px rgba(127, 29, 29, 0.35), inset 0 0 36px rgba(0, 0, 0, 0.85);
+      overflow: hidden;
+      transition: box-shadow 0.4s ease, border-color 0.4s ease;
+    }
+
+    .altar-stage.attuned {
+      border-color: var(--brass-bright);
+      box-shadow: 0 0 58px rgba(201, 162, 75, 0.48), 0 0 90px rgba(153, 27, 27, 0.45), inset 0 0 28px rgba(201, 162, 75, 0.18);
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      100% { transform: scale(1.18); opacity: 0; }
+    }
+
+    .altar-pulse-ring {
+      position: absolute;
+      inset: 10px;
+      border-radius: 999px;
+      border: 2px solid var(--brass-bright);
+      pointer-events: none;
+      opacity: 0;
+    }
+    .altar-pulse-ring.pulsing { animation: pulseRing 0.75s ease-out; }
+
+    .altar-ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.42; }
+
+    .altar-sigil-wrap {
+      position: relative;
+      z-index: 2;
+      width: 185px;
+      height: 185px;
+      pointer-events: none;
+      transition: filter 0.3s ease, transform 0.3s ease;
+      filter: drop-shadow(0 0 10px rgba(201, 162, 75, 0.35));
+    }
+
+    .altar-stage.attuned .altar-sigil-wrap {
+      filter: drop-shadow(0 0 18px rgba(229, 198, 117, 0.85)) drop-shadow(0 0 28px rgba(185, 28, 28, 0.7));
+      transform: scale(1.04);
+    }
+
+    #sigil-trace-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      touch-action: none;
+      cursor: crosshair;
+      border-radius: 999px;
+    }
+
+    .charge-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(201, 162, 75, 0.22);
+      overflow: hidden;
+    }
+
+    .charge-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--crimson-bright), var(--brass-bright));
+      box-shadow: 0 0 12px rgba(201, 162, 75, 0.65);
+      transition: width 0.15s ease;
+    }
+
+    .chant-pips { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+
+    .chant-pip {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(201, 162, 75, 0.45);
+      background: rgba(15, 10, 14, 0.8);
+      transition: all 0.25s ease;
+    }
+
+    .chant-pip.lit {
+      background: var(--brass-bright);
+      border-color: var(--brass-bright);
+      box-shadow: 0 0 10px rgba(229, 198, 117, 0.8);
+    }
+
+    .enn-phrase {
+      font-family: var(--font-display);
+      font-size: 16px;
+      letter-spacing: 0.14em;
+      color: var(--brass-bright);
+      line-height: 1.4;
+    }
+
+    .whisper-box {
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid var(--brass);
+      background: linear-gradient(160deg, rgba(66, 15, 22, 0.55), rgba(14, 9, 13, 0.92));
+      box-shadow: 0 0 28px rgba(127, 29, 29, 0.35);
+      animation: fadeIn 0.5s ease-out;
+    }
+
+    .input-box {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(7, 5, 8, 0.88);
+      border: 1px solid rgba(201, 162, 75, 0.28);
+      color: var(--parchment);
+      font-family: var(--font-ui);
+      font-size: 13px;
+    }
+    .input-box:focus { border-color: var(--brass-bright); }
+    .input-box::placeholder { color: var(--dim); }
+
+    .filter-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+
+    .filter-chip {
+      flex-shrink: 0;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border: 1px solid rgba(201, 162, 75, 0.25);
+      background: rgba(15, 10, 14, 0.8);
+      color: var(--muted);
+    }
+
+    .filter-chip.active {
+      background: rgba(127, 29, 29, 0.55);
+      border-color: var(--brass-bright);
+      color: var(--brass-bright);
+    }
+
+    .grimoire-thumb {
+      width: 54px;
+      height: 54px;
+      border-radius: 10px;
+      border: 1px solid var(--brass-dim);
+      background: radial-gradient(circle, rgba(127, 29, 29, 0.22), #0a0609);
+      padding: 6px;
+      flex-shrink: 0;
+    }
+
+    .trial-option {
+      width: 100%;
+      text-align: left;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(201, 162, 75, 0.28);
+      background: rgba(18, 12, 16, 0.85);
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      color: var(--parchment);
+      transition: all 0.2s ease;
+    }
+    .trial-option:active { transform: scale(0.98); }
+    .trial-option.correct { border-color: #34d399; background: rgba(16, 185, 129, 0.2); color: #a7f3d0; }
+    .trial-option.wrong { border-color: #f87171; background: rgba(185, 28, 28, 0.28); color: #fecaca; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    @media (min-width: 560px) {
+      .modal-backdrop { align-items: center; padding: 16px; }
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px 18px calc(24px + var(--safe-bottom));
+      border-radius: 20px 20px 0 0;
+    }
+
+    @media (min-width: 560px) {
+      .modal-sheet { border-radius: 18px; padding-bottom: 20px; }
+    }
+
+    #toast {
+      position: fixed;
+      top: calc(74px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--brass-bright);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeIn 0.28s ease-out forwards; }
+
+    .error-box {
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid #b91c1c;
+      background: rgba(127, 29, 29, 0.22);
+      color: #fecaca;
+      font-family: var(--font-ui);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="ember-canvas"></canvas>
+
+  <svg class="geometry-bg" viewBox="0 0 600 600" fill="none" stroke="#c9a24b" stroke-width="0.9" aria-hidden="true">
+    <circle cx="300" cy="300" r="280" />
+    <circle cx="300" cy="300" r="230" stroke-dasharray="6 6" />
+    <circle cx="300" cy="300" r="180" />
+    <polygon points="300,40 525,430 75,430" />
+    <polygon points="300,560 525,170 75,170" />
+  </svg>
+
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-seal" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e5c675" stroke-width="1.5">
+            <polygon points="12,2 15,9 22,12 15,15 12,22 9,15 2,12 9,9" />
+            <circle cx="12" cy="12" r="2.2" fill="#b91c1c" stroke="none" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Dukanté Grimoire</div>
+          <div id="header-sub" class="brand-sub">The Living Codex</div>
+        </div>
+      </div>
+
+      <button type="button" id="audio-toggle" class="audio-btn" data-action="toggle-audio" aria-label="Toggle atmospheric audio">
+        <span class="audio-dot"></span>
+        <span id="audio-label">Drone Off</span>
+      </button>
+    </header>
+
+    <main id="app-content" class="app-main"></main>
+
+    <nav class="bottom-nav" aria-label="Grimoire Navigation">
+      <div class="bottom-nav-inner">
+        <button type="button" class="nav-btn active" data-action="nav" data-tab="altar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="9"/>
+            <polygon points="12,4 18,16 6,16"/>
+          </svg>
+          <span>Altar</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-action="nav" data-tab="grimoire">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+          <span>Codex</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-action="nav" data-tab="rituals">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M12 3c1.5 2.5 4 4.5 4 8a4 4 0 1 1-8 0c0-3.5 2.5-5.5 4-8z"/>
+            <path d="M5 21h14"/>
+          </svg>
+          <span>Rituals</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-action="nav" data-tab="trials">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z"/>
+          </svg>
+          <span>Trials</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-action="nav" data-tab="chronicle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+          </svg>
+          <span>Chronicle</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <div id="entity-modal" class="modal-backdrop" data-action="close-modal-backdrop" data-modal="entity-modal">
+    <div class="panel modal-sheet fade-in" id="entity-modal-body"></div>
+  </div>
+
+  <div id="toast" class="panel"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+         1. FAMILIES & ALL 28 DUKANTÉ ENTITIES
+         ============================================================ */
+      var FAMILIES = [
+        "All",
+        "1st Family",
+        "2nd Family",
+        "3rd Family",
+        "4th Family",
+        "5th Family",
+        "6th Family",
+        "7th Family",
+        "8th Family",
+        "9th Family"
+      ];
+
+      var ENTITIES = [
+        // 1ST FAMILY: Elemental Kings & Sovereign Spirits
+        {
+          id: "satan", name: "Satan", rank: "King of All", family: "1st Family", familyTitle: "Elemental Kings",
+          element: "Spirit", planet: "Sun", enn: "Tasa reme laris Satan - Ave Satanis", phonetic: "TAH-sah REH-meh LAH-rees SAH-tahn",
+          domains: ["Sovereignty", "Will", "Self-Mastery", "Unity"], offerings: "Frankincense, dragon's blood, black candle, red wine",
+          whisper: "Stand upright in the quiet center of your own will. Nothing binds the sovereign who refuses to kneel.",
+          sigil: '<circle cx="60" cy="60" r="38"/><path d="M60 12 L84 96 L18 46 L102 46 L36 96 Z"/><circle cx="60" cy="60" r="7"/>'
+        },
+        {
+          id: "lucifer", name: "Lucifer", rank: "Emperor of the East", family: "1st Family", familyTitle: "Elemental Kings",
+          element: "Air", planet: "Venus", enn: "Renich tasa uberaca biasa icar Lucifer", phonetic: "REH-nik TAH-sah oo-beh-RAH-kah bee-AH-sah ee-KAR",
+          domains: ["Illumination", "Intellect", "Freedom", "Gnosis"], offerings: "Frankincense, lotus, silver or white candle, clear water",
+          whisper: "Question every wall erected around your mind. The light you seek is never borrowed—it is forged.",
+          sigil: '<path d="M22 24 L98 24 L60 94 Z"/><path d="M60 14 L60 108"/><path d="M36 94 L84 94"/><circle cx="60" cy="54" r="9"/>'
+        },
+        {
+          id: "flereous", name: "Flereous", rank: "King of the South", family: "1st Family", familyTitle: "Elemental Kings",
+          element: "Fire", planet: "Mars", enn: "Ganic tasa fubin Flereous", phonetic: "GAH-nik TAH-sah FOO-bin fleh-REH-ohs",
+          domains: ["Fire", "Transformation", "Passion", "Purification"], offerings: "Cinnamon, charred cedar, red candle, spiced oil",
+          whisper: "What refuses to bend must pass through the flame. Let the ash nourish what comes next.",
+          sigil: '<path d="M60 14 L96 96 L24 96 Z"/><path d="M60 34 L82 88 L38 88 Z"/><circle cx="60" cy="70" r="8"/>'
+        },
+        {
+          id: "leviathan", name: "Leviathan", rank: "Emperor of the West", family: "1st Family", familyTitle: "Elemental Kings",
+          element: "Water", planet: "Moon", enn: "Jaden tasa hoet naca Leviathan", phonetic: "YAH-den TAH-sah HOH-et NAH-kah leh-vie-AH-than",
+          domains: ["Water", "Subconscious", "Chaos", "Dreams"], offerings: "Sea salt, dark bowl of water, indigo candle, myrrh",
+          whisper: "Beneath every polite surface moves a dark ocean. Breathe deep and learn to swim where light forgets to reach.",
+          sigil: '<path d="M22 76 Q40 24 60 60 T98 44"/><path d="M24 90 Q44 52 60 78 T96 64"/><circle cx="60" cy="28" r="8"/>'
+        },
+        {
+          id: "belial", name: "Belial", rank: "King of the North", family: "1st Family", familyTitle: "Elemental Kings",
+          element: "Earth", planet: "Saturn", enn: "Lirach tasa vefa wehlc Belial", phonetic: "lee-RAHK TAH-sah VEH-fah wehlk beh-LYE-ahl",
+          domains: ["Earth", "Independence", "Law", "Mastery"], offerings: "Patchouli, black candle, dark stone, soil, iron",
+          whisper: "Excuses crumble against bedrock. Claim your ground, keep your word, and master your own house.",
+          sigil: '<rect x="26" y="28" width="68" height="64"/><path d="M26 60 L94 60"/><path d="M60 16 L60 104"/><circle cx="60" cy="60" r="10"/>'
+        },
+
+        // 2ND FAMILY: Watchers & Generals
+        {
+          id: "eurynomous", name: "Eurynomous", rank: "Prince of Death", family: "2nd Family", familyTitle: "Watchers & Generals",
+          element: "Earth", planet: "Saturn", enn: "Ayar secar on ca Eurynomous", phonetic: "AH-yar seh-KAR ohn kah yoo-RIN-oh-mus",
+          domains: ["Endings", "Grief", "Rebirth", "Ancestors"], offerings: "Cypress, wormwood, black or ash-gray candle, dried leaves",
+          whisper: "Every ending clears room for breath. Lay down what has already died and walk unburdened.",
+          sigil: '<path d="M60 14 L60 106"/><path d="M30 40 L90 40"/><path d="M40 72 L80 72"/><circle cx="60" cy="40" r="10"/>'
+        },
+        {
+          id: "balberith", name: "Balberith", rank: "High Secretary", family: "2nd Family", familyTitle: "Watchers & Generals",
+          element: "Air", planet: "Mercury", enn: "Avage secore on ca Balberith", phonetic: "ah-VAH-geh seh-KOR-eh ohn kah bahl-BEH-rith",
+          domains: ["Contracts", "Oaths", "Truth", "Records"], offerings: "Parchment, clean water, ink pen, frankincense",
+          whisper: "Words bind deeper than iron. Read every clause with clear eyes before you lend your name.",
+          sigil: '<path d="M32 24 L88 24 L88 96 L32 96 Z"/><path d="M44 46 L76 46"/><path d="M44 62 L76 62"/><path d="M44 78 L66 78"/>'
+        },
+        {
+          id: "verrine", name: "Verrine", rank: "Prince of Healing", family: "2nd Family", familyTitle: "Watchers & Generals",
+          element: "Air", planet: "Mercury", enn: "Elan typan avage Verrine", phonetic: "EH-lahn TIE-pahn ah-VAH-geh veh-REEN",
+          domains: ["Healing", "Stillness", "Breath", "Vitality"], offerings: "Mint tea, eucalyptus, pale blue candle, spring water",
+          whisper: "Hurry fractures what patience restores. Slow your breath and let the body remember its balance.",
+          sigil: '<circle cx="60" cy="60" r="32"/><path d="M60 20 L60 100"/><path d="M28 60 L92 60"/><circle cx="60" cy="60" r="6"/>'
+        },
+        {
+          id: "sonneillon", name: "Sonneillon", rank: "Lady of Resolve", family: "2nd Family", familyTitle: "Watchers & Generals",
+          element: "Fire", planet: "Mars", enn: "Ayer avage Sonneillon on ca", phonetic: "AH-yer ah-VAH-geh sohn-nay-YOHN ohn kah",
+          domains: ["Protection", "Boundaries", "Courage", "Justice"], offerings: "Crimson candle, black pepper, iron key, red wine",
+          whisper: "A boundary without teeth is merely a suggestion. Stand firm and speak cleanly.",
+          sigil: '<path d="M60 16 L96 54 L60 104 L24 54 Z"/><path d="M60 16 L60 104"/><path d="M24 54 L96 54"/>'
+        },
+
+        // 3RD FAMILY: Queens of the Abyss
+        {
+          id: "unsere", name: "Unsere", rank: "Lady of Fertility", family: "3rd Family", familyTitle: "Queens of the Abyss",
+          element: "Earth", planet: "Venus", enn: "Unsere tasa on ca", phonetic: "oon-SEH-reh TAH-sah ohn kah",
+          domains: ["Fertility", "Abundance", "Nature", "Creation"], offerings: "Honey, milk, fresh petals, green candle",
+          whisper: "Tend the seed without tearing open the soil to check its roots. Growth obeys quiet devotion.",
+          sigil: '<circle cx="60" cy="48" r="24"/><path d="M60 72 L60 106"/><path d="M40 90 L80 90"/><path d="M46 48 Q60 32 74 48"/>'
+        },
+        {
+          id: "amducious", name: "Amducious", rank: "Duke of Music", family: "3rd Family", familyTitle: "Queens of the Abyss",
+          element: "Air", planet: "Venus", enn: "Denyen valocur avage secore Amducious", phonetic: "DEN-yen VAH-loh-kur ah-VAH-geh seh-KOR-eh",
+          domains: ["Music", "Sound", "Art", "Harmonics"], offerings: "Violet candle, incense smoke, live music or singing",
+          whisper: "Silence is only the canvas beneath the note. Listen closely and the unseen orchestra answers.",
+          sigil: '<path d="M30 88 L30 34 L90 22 L90 76"/><circle cx="24" cy="88" r="10"/><circle cx="84" cy="76" r="10"/>'
+        },
+        {
+          id: "lilith", name: "Lilith", rank: "Mother of Night", family: "3rd Family", familyTitle: "Queens of the Abyss",
+          element: "Spirit", planet: "Moon", enn: "Renich viasa avage Lilith lirach", phonetic: "REH-nik vee-AH-sah ah-VAH-geh LEE-lith lee-RAHK",
+          domains: ["Autonomy", "Night", "Shadow", "Power"], offerings: "Obsidian, dark rose, red wine, black candle",
+          whisper: "Reclaim every piece of yourself you hid to keep the peace. Sovereignty belongs to the unashamed.",
+          sigil: '<path d="M74 22 A34 34 0 1 0 74 98 A26 26 0 1 1 74 22 Z"/><path d="M60 14 L60 106"/><path d="M36 60 L84 60"/>'
+        },
+        {
+          id: "babalon", name: "Babalon", rank: "Lady of the Chalice", family: "3rd Family", familyTitle: "Queens of the Abyss",
+          element: "Water", planet: "Venus", enn: "Avage Babalon on ca", phonetic: "ah-VAH-geh BAH-bah-lohn ohn kah",
+          domains: ["Ecstasy", "Transformation", "Desire", "Devotion"], offerings: "Red wine, pomegranate juice, sandalwood, crimson silk",
+          whisper: "Pour your fear into the cup without withholding a drop. What you surrender whole returns gilded.",
+          sigil: '<path d="M30 28 Q60 88 90 28 Z"/><path d="M60 60 L60 100"/><path d="M38 100 L82 100"/><circle cx="60" cy="24" r="6"/>'
+        },
+        {
+          id: "astarte", name: "Astarte", rank: "Queen of Heaven", family: "3rd Family", familyTitle: "Queens of the Abyss",
+          element: "Water", planet: "Venus", enn: "Tasa alora foren Astarte", phonetic: "TAH-sah ah-LOR-ah FOR-en ahs-TAR-teh",
+          domains: ["Love", "Strategy", "Sovereignty", "Wisdom"], offerings: "Pomegranate, sandalwood, copper or brass, evening candle",
+          whisper: "Hold tenderness in one hand and steel in the other. A crown rests lightly only on a steady brow.",
+          sigil: '<polygon points="60,16 72,48 104,60 72,72 60,104 48,72 16,60 48,48"/><circle cx="60" cy="60" r="14"/>'
+        },
+
+        // 4TH FAMILY: War, Strategy & Protection
+        {
+          id: "abaddon", name: "Abaddon", rank: "Angel of the Abyss", family: "4th Family", familyTitle: "War & Protection",
+          element: "Earth", planet: "Saturn", enn: "Es na ayer Abaddon avage", phonetic: "es nah AH-yer ah-BAD-ohn ah-VAH-geh",
+          domains: ["Release", "Destruction", "Clearing", "Rebirth"], offerings: "Hematite, black candle, ash, dark soil",
+          whisper: "Mercy sometimes wears the mask of ruin. Clear the condemned hall so fresh timber may rise.",
+          sigil: '<path d="M60 16 L60 104"/><path d="M26 36 L94 36"/><path d="M26 84 L94 84"/><path d="M36 36 L84 84"/><path d="M84 36 L36 84"/>'
+        },
+        {
+          id: "malphas", name: "Malphas", rank: "President of Towers", family: "4th Family", familyTitle: "War & Protection",
+          element: "Air", planet: "Mercury", enn: "Lirach tasa vefa wehlc Malphas", phonetic: "lee-RAHK TAH-sah VEH-fah wehlk MAHL-fahs",
+          domains: ["Strategy", "Architecture", "Defense", "Insight"], offerings: "Ink sketchpad, black candle, cedar, raven feather",
+          whisper: "Build quietly before you announce the tower. Foresight defeats force every time.",
+          sigil: '<path d="M30 96 L30 38 L60 18 L90 38 L90 96 Z"/><path d="M30 58 L90 58"/><path d="M60 18 L60 96"/>'
+        },
+        {
+          id: "asmodeus", name: "Asmodeus", rank: "King of Passion", family: "4th Family", familyTitle: "War & Protection",
+          element: "Fire", planet: "Sun", enn: "Ayer avage aloren Asmodeus aken", phonetic: "AH-yer ah-VAH-geh ah-LOR-en ahs-MOH-day-us",
+          domains: ["Ambition", "Desire", "Confidence", "Risk"], offerings: "Dragon's blood, crimson candle, spiced wine, dark coffee",
+          whisper: "Play small and the world will gladly overlook you. Step forward and claim the heat of the forge.",
+          sigil: '<circle cx="60" cy="60" r="34"/><path d="M26 60 L94 60"/><path d="M60 18 L60 102"/><polygon points="60,26 88,82 32,82"/>'
+        },
+
+        // 5TH FAMILY: Shadow & Mystery
+        {
+          id: "tezrian", name: "Tezrian", rank: "Lady of Battle", family: "5th Family", familyTitle: "Shadow & Mystery",
+          element: "Fire", planet: "Mars", enn: "Eya on ca Tezrian", phonetic: "EY-ah ohn kah tez-REE-ahn",
+          domains: ["Courage", "Resolve", "Conflict", "Strength"], offerings: "Iron, red candle, cinnamon, dark tea",
+          whisper: "Panic scatters your edge; stillness turns you into steel. Breathe once and move cleanly.",
+          sigil: '<path d="M60 14 L88 60 L60 106 L32 60 Z"/><path d="M40 34 L80 86"/><path d="M80 34 L40 86"/>'
+        },
+        {
+          id: "svengali", name: "Svengali", rank: "Master of Influence", family: "5th Family", familyTitle: "Shadow & Mystery",
+          element: "Air", planet: "Mercury", enn: "Avage Svengali on ca", phonetic: "ah-VAH-geh sven-GAH-lee ohn kah",
+          domains: ["Influence", "Mesmerism", "Focus", "Persuasion"], offerings: "Star anise, purple candle, mirror, herbal tea",
+          whisper: "Attention is the rarest currency in the realm. Command your own gaze, and others will follow it.",
+          sigil: '<circle cx="60" cy="60" r="32"/><circle cx="60" cy="60" r="16"/><circle cx="60" cy="60" r="4"/><path d="M18 60 L102 60"/>'
+        },
+        {
+          id: "rosier", name: "Rosier", rank: "Demon of Love", family: "5th Family", familyTitle: "Shadow & Mystery",
+          element: "Water", planet: "Venus", enn: "Serena alora Rosier aken", phonetic: "seh-REH-nah ah-LOR-ah ROH-zee-er ah-KEN",
+          domains: ["Love", "Compassion", "Healing", "Connection"], offerings: "Rose water, pink or red candle, honey, sweet wine",
+          whisper: "Softness is not surrender. Speak gently to the wounds you carry, and trust arrives on its own.",
+          sigil: '<path d="M60 94 C20 68 20 30 44 30 C54 30 60 38 60 44 C60 38 66 30 76 30 C100 30 100 68 60 94 Z"/><path d="M60 16 L60 104"/>'
+        },
+        {
+          id: "mammon", name: "Mammon", rank: "Lord of Wealth", family: "5th Family", familyTitle: "Shadow & Mystery",
+          element: "Earth", planet: "Jupiter", enn: "Tasa Mammon on ca lirach", phonetic: "TAH-sah MAM-ohn ohn kah lee-RAHK",
+          domains: ["Wealth", "Discipline", "Prosperity", "Value"], offerings: "Gold coin, green candle, basil, patchouli, coffee",
+          whisper: "Abundance obeys structure and respect. Know the true worth of your labor before asking the vault to open.",
+          sigil: '<path d="M24 92 L24 30 L60 66 L96 30 L96 92"/><path d="M20 92 L100 92"/><circle cx="60" cy="24" r="7"/>'
+        },
+
+        // 6TH FAMILY: Knowledge, Divination & Magic
+        {
+          id: "baal", name: "Ba'al", rank: "Lord of Storms", family: "6th Family", familyTitle: "Knowledge & Magic",
+          element: "Fire", planet: "Sun", enn: "Ayer secore on ca Ba'al", phonetic: "AH-yer seh-KOR-eh ohn kah BAH-ahl",
+          domains: ["Storms", "Wisdom", "Authority", "Weather"], offerings: "Frankincense, cedar, gold candle, rainwater",
+          whisper: "Thunder precedes the rain that renews the land. Speak with conviction and clear the stagnant sky.",
+          sigil: '<path d="M68 16 L36 62 L62 62 L50 104 L88 50 L60 50 Z"/><circle cx="60" cy="60" r="42" opacity="0.35"/>'
+        },
+        {
+          id: "paimon", name: "Paimon", rank: "King of Knowledge", family: "6th Family", familyTitle: "Knowledge & Magic",
+          element: "Water", planet: "Sun", enn: "Linan tasa jedan Paimon", phonetic: "lee-NAHN TAH-sah YEH-dahn PIE-mon",
+          domains: ["Knowledge", "Arts", "Status", "Hidden Truths"], offerings: "Frankincense, sandalwood, yellow candle, sweet wine, gold",
+          whisper: "I walk from the West with trumpets and silence. Bring a mind ready to be reshaped by mastery.",
+          sigil: '<path d="M26 42 L94 42"/><path d="M60 18 L60 102"/><circle cx="60" cy="42" r="14"/><path d="M36 84 Q60 60 84 84"/><circle cx="26" cy="42" r="5"/><circle cx="94" cy="42" r="5"/>'
+        },
+        {
+          id: "dantalion", name: "Dantalion", rank: "Duke of Minds", family: "6th Family", familyTitle: "Knowledge & Magic",
+          element: "Water", planet: "Venus", enn: "Avage ayer Dantalion on ca", phonetic: "ah-VAH-geh AH-yer dahn-TAH-lee-ohn ohn kah",
+          domains: ["Psychology", "Minds", "Perception", "Illusion"], offerings: "Jasmine, green or purple candle, mirror, herbal tea",
+          whisper: "Every mortal carries a thousand faces behind a single name. Listen to what they fear, and you will know what they crave.",
+          sigil: '<circle cx="44" cy="60" r="24"/><circle cx="76" cy="60" r="24"/><path d="M60 20 L60 100"/><circle cx="60" cy="60" r="6"/>'
+        },
+        {
+          id: "beleth", name: "Beleth", rank: "King of Devotion", family: "6th Family", familyTitle: "Knowledge & Magic",
+          element: "Air", planet: "Venus", enn: "Lirach tasa vefa wehlc Beleth", phonetic: "lee-RAHK TAH-sah VEH-fah wehlk BEH-leth",
+          domains: ["Love", "Devotion", "Authority", "Will"], offerings: "Frankincense, silver ring, red candle, spiced wine",
+          whisper: "Stand upright in the circle of your own authority. I reward boldness, respect, and a heart that refuses to tremble.",
+          sigil: '<path d="M28 30 L92 30"/><path d="M28 30 L60 94 L92 30"/><path d="M42 62 L78 62"/><circle cx="60" cy="30" r="7"/><circle cx="60" cy="96" r="5"/>'
+        },
+
+        // 7TH FAMILY: Transformation & Underworld
+        {
+          id: "azazel", name: "Azazel", rank: "Lord of Alchemy", family: "7th Family", familyTitle: "Transformation",
+          element: "Air", planet: "Saturn", enn: "Eya on ca Azazel aken", phonetic: "EY-ah ohn kah ah-ZAH-zel ah-KEN",
+          domains: ["Alchemy", "Shadow", "Craft", "Liberation"], offerings: "Myrrh, obsidian, black candle, desert salt, iron",
+          whisper: "Carry your own burdens into the wilderness until they turn to iron. Self-mastery is forged where no crowd watches.",
+          sigil: '<path d="M60 16 L98 92 L22 92 Z"/><path d="M60 16 L60 106"/><circle cx="60" cy="68" r="14"/><path d="M36 46 L84 46"/>'
+        },
+        {
+          id: "beelzebub", name: "Beelzebub", rank: "Lord of the Air", family: "7th Family", familyTitle: "Transformation",
+          element: "Air", planet: "Saturn", enn: "Adey vocar avage Beelzebub", phonetic: "ah-DAY voh-KAR ah-VAH-geh bee-EL-zeh-bub",
+          domains: ["Transmutation", "Endurance", "Wisdom", "Purification"], offerings: "Patchouli, black or yellow candle, honey, dark soil",
+          whisper: "What others discard as rot is only unfinished transformation. Look closely and gather the hidden power.",
+          sigil: '<path d="M60 16 L60 104"/><path d="M22 46 Q60 16 98 46"/><path d="M28 74 Q60 44 92 74"/><circle cx="60" cy="60" r="10"/>'
+        },
+        {
+          id: "mephistopheles", name: "Mephistopheles", rank: "Master of Pacts", family: "7th Family", familyTitle: "Transformation",
+          element: "Air", planet: "Mercury", enn: "Mephistopheles on ca tasa", phonetic: "meh-fis-TOH-feh-leez ohn kah TAH-sah",
+          domains: ["Wit", "Pacts", "Bargaining", "Knowledge"], offerings: "Tobacco or sage, parchment, black candle, strong coffee",
+          whisper: "Clarity is the sharpest bargain you will ever strike. Know exactly what you ask—and what you are willing to release.",
+          sigil: '<path d="M24 94 L46 26 L60 66 L74 26 L96 94"/><circle cx="60" cy="82" r="8"/><path d="M18 60 L102 60"/>'
+        },
+
+        // 8TH & 9TH FAMILIES: Ancestral, Primal & Astral
+        {
+          id: "hekate", name: "Hekate", rank: "Torchbearer", family: "8th Family", familyTitle: "Ancestral & Primal",
+          element: "Spirit", planet: "Moon", enn: "Anana Hekate ayar on ca", phonetic: "ah-NAH-nah heh-KAH-teh ah-YAR ohn kah",
+          domains: ["Crossroads", "Witchcraft", "Thresholds", "Ancestors"], offerings: "Garlic, honey, black candle, key, red wine",
+          whisper: "Every crossroads is a doorway waiting for a steady hand. Hold your torch high and choose the path that calls your bones.",
+          sigil: '<path d="M60 14 L60 106"/><path d="M24 44 L60 72 L96 44"/><circle cx="60" cy="34" r="10"/><path d="M40 96 L80 96"/>'
+        },
+        {
+          id: "clauneck", name: "Clauneck", rank: "Treasurer of Secrets", family: "8th Family", familyTitle: "Ancestral & Primal",
+          element: "Earth", planet: "Jupiter", enn: "Tasa Clauneck on ca", phonetic: "TAH-sah KLAW-nek ohn kah",
+          domains: ["Wealth", "Commerce", "Opportunity", "Resources"], offerings: "Coin, cinnamon, green candle, bay leaf",
+          whisper: "Doors open quietly for the prepared. Align your craft with opportunity and watch resources gather.",
+          sigil: '<rect x="28" y="34" width="64" height="52" rx="6"/><path d="M28 60 L92 60"/><path d="M60 18 L60 102"/><circle cx="60" cy="60" r="9"/>'
+        },
+        {
+          id: "bune", name: "Bune", rank: "Duke of Graves", family: "9th Family", familyTitle: "Astral & Thresholds",
+          element: "Earth", planet: "Venus", enn: "Wehl melan avage Bune tasa", phonetic: "wehl meh-LAHN ah-VAH-geh BOO-neh TAH-sah",
+          domains: ["Necromancy", "Eloquence", "Wealth", "Ancestors"], offerings: "Orange peel, sandalwood, green or gold candle, rum",
+          whisper: "Speak with elegance to the past and it will lend you its gold. Honor your lineage without living inside its shadow.",
+          sigil: '<path d="M28 24 L92 24 L92 96 L28 96 Z"/><path d="M28 60 L92 60"/><path d="M28 24 L92 96"/><circle cx="60" cy="60" r="10"/>'
+        },
+        {
+          id: "stolas", name: "Stolas", rank: "Prince of Stars", family: "9th Family", familyTitle: "Astral & Thresholds",
+          element: "Air", planet: "Jupiter", enn: "Stolos Ramec viasa on ca", phonetic: "STOH-lohs RAH-mek vee-AH-sah ohn kah",
+          domains: ["Astronomy", "Botany", "Gems", "Astral Travel"], offerings: "Frankincense, amethyst, indigo candle, starlight water",
+          whisper: "Every herb mirrors a constellation above it. Read the sky with patience and the earth will echo its secrets.",
+          sigil: '<circle cx="60" cy="60" r="34" stroke-dasharray="4 4"/><polygon points="60,18 70,50 102,60 70,70 60,102 50,70 18,60 50,50"/><circle cx="60" cy="60" r="8"/>'
+        }
+      ];
+
+      /* ============================================================
+         2. DEMONOLATRY RITUALS (TIMELESS IN-UNIVERSE SOURCES)
+         ============================================================ */
+      var RITUALS = [
+        {
+          id: "enn-meditation",
+          title: "Enn Meditation & Sigil Gazing",
+          level: "Simple",
+          duration: "5–10 min",
+          source: "Traditional Demonolatry Practice",
+          materials: ["Printed or screen sigil of chosen spirit", "One candle (optional)", "Quiet space"],
+          summary: "A gentle, foundational attunement using a single spirit's sigil and rhythmic Enn vibration to cultivate presence and gnosis.",
+          steps: [
+            "Sit comfortably with your spine straight and soften your gaze upon the chosen spirit's sigil.",
+            "Take three slow, grounding breaths, releasing tension from the jaw and shoulders.",
+            "Begin silently repeating or softly vibrating the spirit's Enn in a steady cadence (9 or more repetitions).",
+            "Allow images, sensations, or sudden thoughts to pass without forcing them; simply observe the energy of the sigil.",
+            "Close by offering quiet gratitude and recording any impressions in your Chronicle."
+          ]
+        },
+        {
+          id: "daily-prayer",
+          title: "Daily Daemonic Prayer & Devotion",
+          level: "Simple",
+          duration: "3–5 min",
+          source: "Traditional Daemonic Devotion",
+          materials: ["A moment of stillness", "Optional tealight candle or incense stick"],
+          summary: "A brief morning or evening devotional alignment acknowledging the elemental currents within and around you.",
+          steps: [
+            "Pause at your altar or a quiet window at dawn or dusk and light a small flame if desired.",
+            "Speak or think a short statement of respect to your patron, matron, or the Elemental Kings.",
+            "Express gratitude for one lesson, strength, or moment of clarity from the past day.",
+            "State a single clear intention for how you will walk in sovereignty and awareness today.",
+            "Extinguish the flame calmly (snuffing rather than blowing) to seal the devotion."
+          ]
+        },
+        {
+          id: "offering-gratitude",
+          title: "Offering of Gratitude",
+          level: "Simple",
+          duration: "5 min",
+          source: "Traditional Offering Rite",
+          materials: ["Incense, clean water, wine, coffee, herbs, or a creative work", "Small dish or chalice"],
+          summary: "Honoring a spirit with a sincere, tangible or creative offering—given freely without demanding a transaction.",
+          steps: [
+            "Prepare the chosen offering thoughtfully, choosing scents, drinks, or creative acts aligned with the spirit.",
+            "Place the offering before the spirit's sigil and pause to focus your intent.",
+            "Repeat the spirit's Enn three times, speaking clearly: “This I offer in honor and respect.”",
+            "Sit in quiet appreciation for a few breaths, enjoying the shared atmosphere.",
+            "Dispose of physical offerings respectfully later (e.g., pouring water/wine onto earth, discarding biodegradable items outdoors)."
+          ]
+        },
+        {
+          id: "nine-divinities-circle",
+          title: "The Nine Divinities Elemental Circle",
+          level: "Intermediate",
+          duration: "15–20 min",
+          source: "Elemental Circle of the Nine Divinities",
+          materials: ["Compass or knowledge of cardinal directions", "Elemental representations (candle, incense, water, salt/stone)"],
+          summary: "Balancing the sacred directions by acknowledging the Nine Divinities of traditional Demonolatry practice.",
+          steps: [
+            "Center yourself in your ritual space with four slow breaths to feel the axis of Spirit within you.",
+            "Turn South and invoke Fire & transformation: Flereous, Eurynomous, and Satan.",
+            "Turn East and invoke Air & illumination: Lucifer, Amducious, and Unsere.",
+            "Turn North and ground in Earth & sovereignty (Belial and the steady foundation of the world).",
+            "Turn West and invoke Water & the deep: Leviathan and Verrine.",
+            "Return to center, feel all elements balanced within your chest, and close when ready with respectful thanks."
+          ]
+        },
+        {
+          id: "prayer-cord-knotting",
+          title: "Prayer Cord Knotting",
+          level: "Intermediate",
+          duration: "15 min",
+          source: "Daemonic Prayer & Cord Craft",
+          materials: ["Length of natural cord, ribbon, or thread (approx. 12–18 in)", "Spirit's Enn and a clear intention"],
+          summary: "Anchoring an Enn and focused intent into physical knots along a cord to create a portable devotional focus.",
+          steps: [
+            "Hold the unknotted cord between both hands and take several centering breaths.",
+            "Clarify your single intention or devotional focus in one concise sentence.",
+            "Tie the first knot while vibrating the spirit's Enn, visualizing your intent entering the twist of the fiber.",
+            "Repeat until you have tied 3, 7, or 9 evenly spaced knots along the cord.",
+            "Keep the finished cord on your altar, in a journal, or carry it as a tactile reminder of your working."
+          ]
+        },
+        {
+          id: "dukante-pathworking",
+          title: "Dukanté Pathworking Meditation",
+          level: "Intermediate",
+          duration: "20 min",
+          source: "The Dukanté Hierarchy",
+          materials: ["Comfortable seat or reclined posture", "Chosen entity's sigil, element, and Enn"],
+          summary: "An immersive inner-temple visualization stepping through an entity's elemental gateway to receive symbolic gnosis.",
+          steps: [
+            "Gaze briefly at the entity's sigil and close your eyes, picturing it glowing softly against obsidian darkness.",
+            "Visualize the sigil expanding into an ornate doorway carved with the entity's elemental texture (flame, mist, stone, wind, or starlight).",
+            "Mentally repeat their Enn three times and step calmly across the threshold into their inner landscape.",
+            "Observe the environment, symbols, and atmosphere without forcing a narrative; remain open to a single clear impression or word.",
+            "Thank the presence, step back through the gateway, and ground yourself by drinking water and logging notes."
+          ]
+        },
+        {
+          id: "formal-invocation",
+          title: "Formal Invocation Rite",
+          level: "Elaborate",
+          duration: "30–45 min",
+          source: "Ceremonial Demonolatry Rites",
+          materials: ["Altar cloth & candle", "Incense & chalice", "Ritual dagger (athame) or dominant index finger", "Entity's sigil & offerings"],
+          summary: "A full ceremonial Demonolatry working—emphasizing consecration, sigil tracing, communion, and formal closure.",
+          steps: [
+            "Prepare the space: bathe or wash hands, silence distractions, and consecrate the altar with smoke and salt water.",
+            "Balance the four elemental quarters and draw the spirit's sigil in the air before you using your athame or index finger.",
+            "Light the spirit's candle, present their offerings, and state your intention clearly and respectfully.",
+            "Vibrate or chant the spirit's Enn slowly in a 9-fold cycle until the atmosphere shifts into focused stillness.",
+            "Sit in open communion, listening for insight, guidance, or energetic resonance.",
+            "Offer sincere gratitude, give a respectful license to depart (“Go in peace, with my thanks”), and ground with food or water."
+          ]
+        },
+        {
+          id: "drafting-pact",
+          title: "Drafting a Daemonic Pact",
+          level: "Elaborate",
+          duration: "45+ min",
+          source: "Formal Pact Tradition",
+          materials: ["Two sheets of parchment or heavy paper", "Ink pen & wax seal or candle", "Altar setup & spirit offerings"],
+          summary: "A deliberate, structured working to establish clear mutual terms, realistic offerings, and a defined duration for long-term collaboration.",
+          steps: [
+            "Spend quiet time beforehand refining your terms: define exactly what you seek and what disciplined action you will take.",
+            "Write out the pact clearly on parchment, including duration, offerings of gratitude, and a mutual review date.",
+            "Open your circle, balance the elements, and invite the spirit respectfully through their sigil and Enn.",
+            "Read the written terms aloud with calm clarity, pausing afterward to sense whether any term needs adjustment.",
+            "Seal the parchment with wax, a drop of oil, or your signature, placing it safely beneath the sigil on your altar.",
+            "Close the rite with gratitude and record the pact's terms and renewal date inside your Chronicle."
+          ]
+        }
+      ];
+
+      /* ============================================================
+         3. ENTITY DOSSIERS (RICH LORE, UNIQUE WORKWITH, MANIFESTATION)
+         ============================================================ */
+      function getEntityDossier(e) {
+        var DOSSIERS = {
+          satan: {
+            lore: "In the Dukanté Hierarchy, Satan stands at the apex of the 1st Family not as an adversary of light, but as the unifying All—the primordial Spirit and fifth element binding Fire, Water, Air, and Earth into one living cosmos. Etymologically rooted in the Hebrew ha-satan ('the opposer' or 'accuser'), traditional Demonolatry reclaims the title as the sovereign adversary of stagnant dogma and passive conformity.",
+            workWith: "Invoke Satan when you need to synthesize competing parts of your life into a single, unshakeable axis of personal sovereignty. Best suited for solitary contemplation, shadow integration, and self-dedication rites rather than quick material favors. Work during dusk, solar eclipses, or moments of major identity transition; keep your petitions honest, because self-deception dissolves quickly in this current.",
+            manifestation: "Rarely fixed to a single form. Practitioners commonly report a sudden, heavy stillness accompanied by a shift in room temperature—alternating between radiant warmth and cool, deep void. Visual impressions often feature a towering, crowned silhouette woven from black flame and gold starlight, or simply an overwhelming sense of silent, watchful presence behind the sternum."
+          },
+          lucifer: {
+            lore: "Emperor of the East and ruler of Air in the Dukanté 1st Family, Lucifer ('Light-Bringer') derives from the Latin name for Venus, the Morning Star, long associated with dawn, heraldry, and forbidden gnosis in both Roman poetry and later grimoire traditions such as the Grimorium Verum. In traditional Demonolatry, Lucifer embodies intellectual liberation, illumination of the unconscious, and the courage to question inherited beliefs.",
+            workWith: "Turn to Lucifer for study, creative breakthroughs, philosophical clarity, and breaking out of mental paralysis or spiritual guilt. Approach at dawn or during Mercury/Venus hours with a blank notebook, clear incense (frankincense or lotus), and a concrete question you are willing to examine objectively. Avoid vague wishes—Lucifer favors active inquiry, writing, and lucid dreaming work.",
+            manifestation: "Frequently described in visions and dreams as a radiant, sharp-featured figure bathed in silver-gold or pale blue dawn light, sometimes crowned with a single bright star. Materially, synchronicities often appear as sudden breezes in still rooms, flickering candle flames that stand unusually tall, feathers, crows or morning birds, and crisp, unmistakable flashes of mental insight."
+          },
+          flereous: {
+            lore: "King of the South and Elemental Ruler of Fire in the 1st Family, Flereous is the Dukanté daemon of the living flame, passion, and alchemical purification. Unlike the theatrical destroyers of later folklore, traditional lore describes Flereous as the animating spark within will, desire, and transformation—closely linked to both the hearth-fire that sustains life and the crucible that burns away dross.",
+            workWith: "Call upon Flereous for catalytic momentum, courage, physical vitality, passion, and burning away stagnant habits or fear. Scry into an actual candle flame or hearth fire while vibrating the Enn, especially on Tuesdays or at solar noon. Because this current is intensely kinetic and blunt, ground thoroughly afterward with cool water and earth—and only ask for change you are genuinely ready to endure.",
+            manifestation: "Often experienced physically as a rapid rise in body heat, tingling along the spine, or a crackling warmth around the palms. Visions lean toward crimson-gold firestorms, a tall figure wreathed in living embers, or coiled serpents of flame. Material signs include sudden candle flares, the phantom scent of cinnamon, charred cedar, or woodsmoke, and unexpected bursts of decisive energy."
+          },
+          leviathan: {
+            lore: "Emperor of the West and ruler of Water in the Dukanté 1st Family, Leviathan is drawn from the ancient Near Eastern chaos-serpent mythos (echoed in Ugaritic Lotan and later demonological catalogues like the Dictionnaire Infernal). In Demonolatry, Leviathan governs the deep subconscious, primordial chaos, emotional alchemy, and the boundless ocean out of which form emerges.",
+            workWith: "Engage Leviathan during heavy emotional transitions, grief processing, dreamwork, scrying, and developing psychic sensitivity. Practice near natural water, during a bath with sea salt, or beside a dark bowl of water under a waning or new moon. Do not rush or force outcomes here—Leviathan responds to surrender, rhythmic breathing, and honesty about the feelings you try to hide.",
+            manifestation: "Commonly manifests as a cool, enveloping pressure like stepping beneath deep ocean water, paired with faint rhythmic sounds reminiscent of distant surf or low resonance. Visions depict an immense serpentine dragon moving effortlessly through ink-black currents or bioluminescent indigo waves. Synchronistically, watch for sudden rainstorms, oceanic dreams, or deep silver-blue visual flashes."
+          },
+          belial: {
+            lore: "King of the North and ruler of Earth in the 1st Family, Belial ('without master') appears in both the Ars Goetia and the Pseudomonarchia Daemonum as a mighty king demanding proper respect and offerings. In the Dukanté Hierarchy, Belial is revered as the sovereign pillar of Earth—absolute independence, self-accountability, law, and unyielding material mastery.",
+            workWith: "Work with Belial when building something lasting from scratch: career sovereignty, strict boundaries, financial discipline, legal clarity, or overcoming victimhood. Approach on Saturdays or during the dark moon with clean hands, black candles, and zero excuses. Belial strips away self-pity and rewards concrete follow-through—if you promise a disciplined habit, expect to be held to it immediately.",
+            manifestation: "Typically felt as a dense, gravitational grounding—as if the floor beneath you has turned to solid bedrock. Visual personifications often show a stern, regal figure in dark armor or tailored obsidian robes, or a vast mountain silhouette silhouetted against twilight. Material cues include sudden silence, the earthy scent of damp stone, patchouli, or iron, and startling clarity about where your own excuses lie."
+          },
+          eurynomous: {
+            lore: "A 2nd Family Prince of Death in the Dukanté Hierarchy, Eurynomous has historical roots in Pausanias's Greek travel writings and later appears in Collin de Plancy's Dictionnaire Infernal. Within Demonolatry, Eurynomous is honored without horror as a psychopomp and keeper of the natural cycle of decay, grief, and necessary rebirth.",
+            workWith: "Invoke Eurynomous for shadow work around mortality, releasing dead relationships or old identities, ancestral grief, and navigating profound endings. Best approached in quiet solitude on Saturdays or in late autumn, accompanied by cypress or wormwood incense. Speak plainly about what has already ended in your life and let go of prolonging it.",
+            manifestation: "Atmospheric impressions are cool, solemn, and remarkably peaceful—like standing inside an ancient stone sanctuary or autumn cemetery at dusk. Visions may show a tall, pale-blue or ash-gray figure wrapped in dark linen, accompanied by the scent of dry leaves, cypress, or rain-soaked earth, and dreams centered on doorways, ruins, or shedding old skins."
+          },
+          balberith: {
+            lore: "High Secretary and chronicler of the 2nd Family in the Dukanté system, Balberith (historically linked to the Canaanite deity Baal-Berith, 'Lord of the Covenant,' and cited in 17th-century classifications) presides over written agreements, oaths, truth, and transitional contracts between states of being.",
+            workWith: "Consult Balberith before signing major contracts, drafting formal vows or personal pacts, negotiating workplace terms, or clarifying murky ethical obligations. Place your actual documents, pen, and a dish of clean water beside his sigil during Mercury hours. Review every clause with brutal honesty—Balberith amplifies accountability and exposes fine print you overlooked.",
+            manifestation: "Often perceived as a sharp, observant, scholarly presence—tall, composed, and quietly exacting. Visions frequently include quill pens, wax seals, brass scales, or endless leather-bound ledgers. Materially, practitioners notice sudden urges to organize paperwork, crisp parchment or ink scents, and unexpected revelations that bring hidden clauses or truths to light."
+          },
+          verrine: {
+            lore: "Listed in the Dukanté 2nd Family and historically noted as a prince who governs impatience and healing, Verrine bridges Air and vitality. In traditional Demonolatry, Verrine is called upon to restore physical and nervous equilibrium while gently transforming frantic restlessness into directed focus.",
+            workWith: "Work with Verrine alongside (never in place of) proper medical care when recovering from burnout, nervous tension, insomnia, or chronic impatience. Use breathwork, mint or eucalyptus tea, and pale blue or white candles on Wednesdays. Practice slowing your speech and physical movements during the working; Verrine teaches the body how to repair itself in stillness.",
+            manifestation: "Presence is usually crisp, cool, and airy—like stepping from a stuffy room into a breezy pine forest. Sensory impressions include a clearing sensation in the chest or sinuses, faint scents of crushed mint or eucalyptus, and calm, luminous green-blue light behind closed eyelids during meditation."
+          },
+          sonneillon: {
+            lore: "A fierce 2nd Family daemoness in the Dukanté Hierarchy, historically referenced in early modern French demonologies as an adversary of stagnation and injustice. In contemporary practice, Sonneillon represents protective wrath, clean boundaries, and the righteous defense of one's sovereignty against manipulation or cruelty.",
+            workWith: "Call on Sonneillon when you have been too accommodating for too long and need sharp, unapologetic boundaries or protective resolve. Work on Tuesdays with a crimson candle and clear, spoken intent naming what behavior is no longer tolerated. Channel the heat into decisive self-advocacy rather than petty retaliation.",
+            manifestation: "Feels electric, taut, and alert—like the air just before a lightning strike. Visions often take the shape of an armored warrior woman with piercing amber or ember-red eyes, flashing steel, or blazing crimson banners. Material signs include sudden heat along the jaw or shoulders, sparks, black pepper or iron scents, and an abrupt surge of backbone in tense confrontations."
+          },
+          unsere: {
+            lore: "Placed in the 3rd Family of the Dukanté Hierarchy, Unsere is revered by Demonolaters as a radiant Lady of Fertility, sorcery, nature, and earthly abundance. Her current embodies the generative womb of nature—creative projects, healthy harvests, biological vitality, and the quiet magic of tending what is alive.",
+            workWith: "Invoke Unsere when cultivating long-term abundance, starting a garden, nurturing a creative work from seed to completion, or seeking harmony with the land. Work outdoors beneath trees or beside potted plants on Fridays, offering honey, milk, or fresh petals. Consistency matters more than spectacle here; tend your project a little every day.",
+            manifestation: "Warm, lush, and deeply comforting—like sunlight filtering through thick green leaves after rain. Visions depict a serene, crowned woman garlanded with wildflowers and ivy, or fertile fields under golden twilight. Synchronicities often include thriving houseplants, sudden encounters with bees or butterflies, honeyed floral scents, and rich emerald-gold visuals."
+          },
+          amducious: {
+            lore: "A Duke of Music in the 3rd Family of the Dukanté Hierarchy, Amducious (closely related to the Goetic Duke Amdusias, who appears in the Ars Goetia and Dictionnaire Infernal as a horned master of unseen instruments) governs sound, harmonics, rhythm, and every form of artistic resonance.",
+            workWith: "Invite Amducious into studio sessions, songwriting, vocal work, sound-bath meditation, or breaking creative blockages. Instead of silent chanting, hum, sing, drum, or play an instrument while focusing on his sigil—especially on Fridays or during Venus hours. Treat your creative practice itself as the primary offering.",
+            manifestation: "Frequently announces presence through auditory phenomena: faint ringing chimes, distant low cello-like hums, rhythmic tapping, or melodies arriving unbidden in the mind. Visuals often feature swirling violet-brass soundwaves, dark amphitheaters, or a charismatic figure conducting an unseen orchestra. Expect earworms that carry sudden lyrical or rhythmic breakthroughs."
+          },
+          lilith: {
+            lore: "Revered in the 3rd Family as the Mother of Night, Lilith's lineage stretches back thousands of years to Mesopotamian lilitu wind-spirits and Jewish mystical folklore long before modern esotericism reclaimed her. In Demonolatry and wider Left-Hand Path practice, Lilith embodies untamed autonomy, sensual sovereignty, nocturnal magic, and refusal to submit to imposed shame.",
+            workWith: "Approach Lilith during shadow work around shame, bodily autonomy, reclaimed sexuality, creative rebellion, or stepping out of people-pleasing roles. Work at night under a dark or full moon with obsidian, red wine, and total honesty. Lilith respects unflinching authenticity—do not perform polite modesty when speaking to her.",
+            manifestation: "Intense, magnetic, and nocturnal. Visions frequently portray a tall, dark-haired sovereign woman framed by owls, crescent moons, or black-and-crimson desert skies. Materially, synchronicities include owls calling nearby, sudden black feathers, vivid and fiercely empowering dreams, the scent of dark rose or red wine, and a sharp drop in tolerance for disrespect."
+          },
+          babalon: {
+            lore: "Honored within the 3rd Family, Babalon ('the Scarlet Woman') carries deep roots in Enochian mysticism and 20th-century alchemy, where she represents the Great Mother, ecstatic surrender, and the sacred chalice that absorbs and transforms all experience without judgment.",
+            workWith: "Work with Babalon during deep transformational rites, artistic ecstasy, shadow-desire integration, and releasing rigid perfectionism. Use a chalice filled with red wine, pomegranate juice, or spiced tea, dedicating every lingering fear or hesitation into the cup. This is a devotional, all-in current—avoid approaching half-heartedly.",
+            manifestation: "Experienced as a sweeping, intoxicating warmth that expands outward from the heart center. Visual impressions feature crimson silk, overflowing golden chalices, starry night skies, or a regal figure seated calmly amid roaring waves. Scents of heavy rose, sandalwood, and spiced wine often surface unexpectedly during deep trance."
+          },
+          astarte: {
+            lore: "Queen of Heaven in the 3rd Family, Astarte is an ancient Near Eastern goddess of love, fertility, sovereignty, and war (cognate with Ishtar and Inanna) later echoed as Astaroth in the Ars Goetia. In Dukanté practice, she retains her full regal duality: tender wisdom paired with strategic fierceness.",
+            workWith: "Call on Astarte when balancing compassion with firm leadership, navigating romantic crossroads, honoring celestial cycles, or seeking wise counsel during upheaval. Work at twilight as the evening star rises (Friday evenings are ideal) with sandalwood, copper or brass accents, and pomegranate. Listen for quiet, measured advice rather than dramatic fireworks.",
+            manifestation: "Feels poised, luminous, and ancient—like cool marble warmed by late afternoon sun. Visions show a serene crowned queen holding a morning star or standing between lions and pillars of ivory. Material cues include copper glints, evening star sightings, rose-sandalwood aromas, and lucid dreams offering calm, strategic clarity."
+          },
+          abaddon: {
+            lore: "Placed in the 4th Family as the Angel of the Abyss, Abaddon (Hebrew for 'destruction' or 'place of ruin') bridges underworld mythos and protective alchemy. In Demonolatry, Abaddon is not mindless chaos—he is the necessary demolition that clears condemned structures so authentic life can take root again.",
+            workWith: "Invoke Abaddon only when you are genuinely prepared to let something end cleanly: toxic cycles, entrenched fears, stagnant environments, or outdated identity shells. Work on Saturdays with black candles and hematite. Follow the ritual with tangible decluttering or boundary-setting in the physical world—Abaddon finishes what you start.",
+            manifestation: "Carries a stark, vacuum-like hush—an atmosphere stripped of all fluff and noise. Visuals tend toward vast obsidian chasms, falling ash illuminated by dim amber light, or a towering winged silhouette standing immobile at a precipice. Afterward, people often notice an unmistakable, bracing sense of empty, clean space."
+          },
+          malphas: {
+            lore: "A President of Towers in the 4th Family, Malphas appears in the Ars Goetia and Pseudomonarchia Daemonum as a mighty crow-shaped spirit who builds high towers and reveals the thoughts and designs of adversaries. In Dukanté practice, Malphas is a master architect of strategy, defense, and structural foresight.",
+            workWith: "Work with Malphas when planning complex long-term projects, designing protective boundaries, studying systems or code, or needing clear-eyed insight into someone's hidden motives. Keep a sketchpad, floorplan, or project outline beneath his sigil on Wednesdays. Malphas favors clever, well-built structures over brute force.",
+            manifestation: "Frequently linked to corvids—crows and ravens appearing persistently around windows, commutes, or dreams. In trance, Malphas feels cool, razor-sharp, and tactical, often accompanied by images of geometric stone towers, blueprints, or dark wings sweeping past a gray twilight sky."
+          },
+          asmodeus: {
+            lore: "King of Passion in the 4th Family, Asmodeus has a sweeping lineage spanning ancient legend, the Ars Goetia, and modern Demonolatry. Within the Dukanté Hierarchy, Asmodeus governs fierce ambition, desire, calculated risk, mathematics, and the unapologetic drive to excel.",
+            workWith: "Engage Asmodeus for bold career leaps, artistic intensity, confidence, financial risk assessment, and awakening dormant passion. Work on Sundays or Tuesdays with crimson candles and spiced wine or dark coffee. Bring real ambition to the table—Asmodeus despises timidity and pushes you to claim space visibly.",
+            manifestation: "Unmistakably bold, charismatic, and electric—like standing too close to a roaring forge. Visuals often show a regal figure with dark, blazing eyes, gold rings, or triple-crowned silhouettes framed in scarlet smoke. Materially, expect sharp boosts in confidence, bold synchronicities around numbers and wagers, and the scent of black pepper, cloves, or dragon's blood."
+          },
+          tezrian: {
+            lore: "A 5th Family daemoness of battle and fierce resolve in the Dukanté Hierarchy, Tezrian embodies the sharp edge of personal courage when avoidance is no longer an option. Rather than glorifying conflict for its own sake, her current teaches disciplined composure under pressure.",
+            workWith: "Call upon Tezrian before difficult conversations, physical challenges, competitions, or moments when fear tempts you to freeze. Perform a short, focused breath-and-Enn session standing upright rather than reclining. Let her current sharpen your posture, tone of voice, and decision speed.",
+            manifestation: "Feels taut, grounded, and bracing—like cold iron gripped firmly in the hand. Visual impressions feature gleaming blades, geometric shields, deep red embers, and steady eyes across a dark battlefield. Physical cues include a sudden straightening of the spine and quiet, metallic stillness replacing anxious chatter."
+          },
+          svengali: {
+            lore: "Listed in the 5th Family as a master of influence, focus, and mesmerism, Svengali's name entered popular culture in the late 19th century before being woven into Dukanté lore as an archetype of hypnotic attention, vocal presence, and psychological command.",
+            workWith: "Work with Svengali for public speaking, magnetic presentation, overcoming stage fright, deep concentration, and guarding yourself against manipulation. Practice gazing steadily into a dark mirror or candle flame while speaking your intent slowly and clearly. Never confuse influence with coercion—this current works best when your own mind is completely calm.",
+            manifestation: "Creates a narrowed, tunnel-like clarity where background distractions fall away completely. Visions often feature concentric brass rings, dark reflective mirrors, and piercing silver eyes. Materially, people frequently report holding others' attention effortlessly in conversations and noticing subtle shifts in tone and body language."
+          },
+          rosier: {
+            lore: "In the 5th Family of the Dukanté Hierarchy, Rosier embodies gentle devotion, emotional repair, self-compassion, and the quiet vulnerability required to trust again after heartbreak.",
+            workWith: "Turn to Rosier when healing old romantic wounds, cultivating self-love, softening harsh inner criticism, or deepening honest affection in an existing relationship. Work on Fridays with pink or pale red candles, rose water, and sweet tea. Approach softly—journaling unspoken feelings aloud often unlocks the deepest resonance.",
+            manifestation: "Warm, velvety, and unhurried—like a quiet room lit by rose-tinted candlelight. Visuals commonly feature blooming dark roses, intertwined golden threads, or a gentle, welcoming figure wrapped in soft crimson-violet mist. Scents of fresh rose, honey, or warm vanilla often linger during meditation."
+          },
+          mammon: {
+            lore: "Lord of Wealth in the 5th Family, Mammon derives from the Aramaic term for material trust and riches. Reclaimed in Demonolatry from moralizing condemnation, Mammon represents sober financial stewardship, fair exchange, ambition, and understanding the true value of your time and craft.",
+            workWith: "Invoke Mammon alongside real-world financial action: budgeting, raising your rates, launching a business, or dismantling scarcity guilt. Work on Thursdays with green candles, a gold coin, and a written ledger of your goals. Mammon rewards discipline, structure, and respect for money—not reckless gambling or passive wishing.",
+            manifestation: "Feels solid, composed, and quietly opulent—like stepping into an old vaulted library lined with cedar and brass. Visual impressions show heavy iron keys, dark marble halls, gold coins catching low light, or a stern, impeccably dressed steward. Expect sudden practical ideas for cutting waste and increasing value."
+          },
+          baal: {
+            lore: "A towering 6th Family Lord of Storms (historically the ancient Canaanite storm-and-fertility deity Ba'al Hadad, later placed first in the Ars Goetia as King Bael), Baal governs authority, dramatic clearing of stagnant energy, weather currents, and commanding wisdom.",
+            workWith: "Call on Baal when a situation feels suffocatingly stagnant and needs a decisive storm to clear the air—whether in career direction, creative stagnation, or personal authority. Work during actual thunderstorms if possible, or on Sundays with cedar and frankincense. Stand tall and speak concisely.",
+            manifestation: "Accompanied by a sense of rising atmospheric pressure, echoing distant thunder, and ozone-crisp air. Visions feature jagged golden lightning tearing open dark indigo clouds, crowned silhouettes, or ancient bronze horns. Materially, synchronicities often cluster around sudden weather shifts and moments where your voice carries unexpected weight."
+          },
+          paimon: {
+            lore: "King of Knowledge in the 6th Family and one of the most celebrated spirits of the Ars Goetia and Pseudomonarchia Daemonum, Paimon is traditionally depicted as a crowned monarch riding from the West amid trumpets, teaching every art, science, and secret of the earth and mind.",
+            workWith: "Work with Paimon for deep mastery—advanced study, writing, visual art, philosophy, public recognition, and refining your creative craft to an elite level. Approach on Sundays with frankincense, sweet wine, and genuine reverence; always dedicate focused hours of study or practice after the working.",
+            manifestation: "Distinctively regal and ceremonial. Practitioners frequently report faint distant brass notes, a sudden hush filled with golden dust motes, or visions of a luminous crowned king draped in silk against a desert twilight. Dreams often deliver vivid symbols, architectural compositions, or entire passages of creative inspiration."
+          },
+          dantalion: {
+            lore: "Duke of Minds in the 6th Family, Dantalion appears in the Ars Goetia as a spirit carrying a book and bearing many faces, knowing the thoughts of all mortals. In Demonolatry, Dantalion is the consummate guide to psychology, empathy, perception, shadow personas, and shifting mental frames.",
+            workWith: "Invoke Dantalion for deep psychological insight, understanding recurring relationship patterns, character writing, overcoming social anxiety, or seeing a conflict from every angle. Scry into a dark mirror on Fridays or during Mercury hours with jasmine incense. Ask clear questions about hidden fears and motivations—starting with your own.",
+            manifestation: "Feels curiously fluid and multi-layered—as if watching several overlapping reflections in still water. Visuals depict shifting masks, open leather books with moving ink, or paired overlapping circles of violet light. Expect vivid, psychologically revealing dreams and uncanny intuition about what remains unsaid in conversations."
+          },
+          beleth: {
+            lore: "King of Devotion in the 6th Family, Beleth appears in the Ars Goetia and Pseudomonarchia Daemonum as a fierce, proud monarch heralded by music who demands courage and a silver ring of respect. In Demonolatry practice, Beleth unites fearless authority with deep loyalty and heartfelt devotion.",
+            workWith: "Call upon Beleth when claiming rightful respect in a relationship or leadership role, deepening committed devotion, or conquering trembling self-doubt. Approach upright with a steady voice on Fridays, wearing silver or brass if available. Beleth responds to boldness tempered by genuine courtesy.",
+            manifestation: "Presence arrives with a commanding, dignified gravity—like stepping into a sunlit throne room where drums have just fallen silent. Visual impressions lean toward deep crimson, polished silver rings, sweeping cloaks, and fierce, steady amber light."
+          },
+          azazel: {
+            lore: "Lord of Alchemy in the 7th Family, Azazel carries ancient roots in the Watcher tradition of metallurgy, weaponry, and adornment, and the wilderness scapegoat rite. In Demonolatry, Azazel is a premier patron of shadow alchemy, craftsmanship, self-mastery, and fearless honesty.",
+            workWith: "Work with Azazel for long-term transformation: stripping away illusions, mastering a difficult skill, deep shadow work, and forging resilience during hard seasons. Work on Saturdays with obsidian, iron, or desert salt. Expect rigorous, unsentimental feedback—Azazel strips away distractions so you can build true strength.",
+            manifestation: "Stark, arid, and razor-clear—like cold desert night air smelling faintly of iron and ozone. Visions often show towering obsidian peaks, forging anvils glowing dull orange, or a quiet hooded figure holding a single lantern. Synchronicities frequently highlight uncomfortable truths that immediately set you free."
+          },
+          beelzebub: {
+            lore: "Lord of the Air and Transmutation in the 7th Family, Beelzebub derives from the ancient Philistine title Ba'al Zebub ('Lord of the High Place'). In Demonolatry, Beelzebub governs purification, endurance, alchemy of decay into wisdom, and clear perspective from above.",
+            workWith: "Turn to Beelzebub when enduring exhausting setbacks, purifying stagnant habits or spaces, or seeking patient, high-altitude perspective during chaos. Work on Saturdays with patchouli, honey, and clean incense smoke. Focus on what can be salvaged and transmuted rather than wasted.",
+            manifestation: "Often felt as a subtle, vibrating hum in the air accompanied by a calm, unblinking stillness. Visuals feature swirling gold-and-black clouds, high wind over dark hills, or faint metallic buzzing fading into silence. Notice an increased ability to sit calmly with discomfort until it turns into insight."
+          },
+          mephistopheles: {
+            lore: "Master of Pacts in the 7th Family, Mephistopheles rose to renown through Renaissance Faust legends as a razor-witted, pragmatic spirit of bargains, intellect, and stark realism. In contemporary practice, Mephistopheles symbolizes incisive clarity, negotiation, and knowing the exact cost of every desire.",
+            workWith: "Consult Mephistopheles when negotiating complex deals, untangling self-sabotaging habits, sharpening wit and writing, or drafting clear personal bargains with yourself. Keep black coffee, a fountain pen, and parchment on your desk during Mercury hours. Be exact with your phrasing—ambiguity gets playfully dissected.",
+            manifestation: "Sharp, dry, and intellectually electric—like a late-night conversation over espresso in a dimly lit study. Visions often include tailored dark coats, pocket watches, chessboards, and crisp wry smiles. Expect sudden flashes of dark humor and brilliantly pragmatic shortcuts around bloated problems."
+          },
+          hekate: {
+            lore: "Torchbearer of the 8th Family, Hekate is the ancient Greek goddess of crossroads, thresholds, witchcraft, and the dead (celebrated in Hesiod and the Greek Magical Papyri). In Dukanté-adjacent Demonolatry, she stands at the boundary between worlds as a wise guide for liminal magic, necromancy, and ancestral remembrance.",
+            workWith: "Invoke Hekate at night—especially on the dark moon (Deipnon)—when standing at a major life crossroads, honoring ancestors, or deepening witchcraft and divination. Leave simple offerings (garlic, honey, bread, or red wine) with quiet gratitude. Ask for illumination of the path ahead rather than demanding the destination.",
+            manifestation: "Eerie, protective, and deeply reverent—like twin torches glowing gently across a misty three-way road. Visual impressions include ancient brass keys, dark hounds, waning moons, and veiled silhouettes carrying warm amber light. Materially, expect vivid ancestral dreams, sudden encounters with keys or stray dogs, and unmistakable gut pulls at crossroads."
+          },
+          clauneck: {
+            lore: "Treasurer of Secrets in the 8th Family (historically catalogued in the Grimorium Verum as a favored spirit of wealth and goods), Clauneck bridges practical commerce, hidden opportunities, and quiet material elevation without needless drama.",
+            workWith: "Work with Clauneck when launching a side project, seeking fairer pay, hunting for rare resources, or turning hidden skills into tangible income. Keep a crisp coin, cinnamon, and a written action plan beneath his sigil on Thursdays. Treat every new connection or lead with prompt follow-through.",
+            manifestation: "Calm, crisp, and discreetly prosperous. Sensory cues often include the warm scent of cinnamon or fresh leather, flickering green-gold candle reflections, and images of brass-bound chests opening quietly. Synchronicities frequently arrive as timely emails, forgotten refunds, or unexpectedly lucrative introductions."
+          },
+          bune: {
+            lore: "Duke of Graves in the 9th Family (famously listed in the Ars Goetia and Pseudomonarchia Daemonum as a three-headed dragon-spirit who shifts the places of the dead, brings wealth, and grants eloquence), Bune blends ancestral reverence with gracious prosperity and persuasive speech.",
+            workWith: "Call on Bune for eloquence in speeches or writing, honoring deceased lineage, career prestige, and dignified financial growth. Work on Fridays or Thursdays with orange peel, sandalwood, and dark rum or sweet wine. Speak graciously and finish your work with refinement—Bune values polish and elegance.",
+            manifestation: "Warm, velvety, and stately—like candlelight dancing on carved mahogany and brass. Visual impressions frequently feature golden-orange glow, three-fold silhouettes, elegant winged serpents, or serene stone vaults. Expect sudden eloquence when speaking, orange-citrus aromas, and comforting dreams involving lineage or inherited gifts."
+          },
+          stolas: {
+            lore: "Prince of Stars in the 9th Family (drawn from the Ars Goetia, where Stolas appears as a crowned owl teaching astronomy, the virtues of herbs, and precious stones), Stolas bridges earthly botanical craft with celestial observation and astral travel.",
+            workWith: "Invoke Stolas when studying astrology, herbalism, crystals, tarot, lucid dreaming, or celestial timing. Work outdoors beneath actual starlight if possible, on Thursdays or clear nights, with amethyst and frankincense. Keep a star journal beside your bed to record dreams and subtle herbal correspondences.",
+            manifestation: "Serene, expansive, and sparkling—like looking up into a crisp winter sky far from city lights. Visions depict a tall, regal crowned owl perched beneath rotating constellations, glowing indigo nebulae, and crystalline geometry. Materially, expect owl calls, glittering synchronicities with stones or plants, and remarkably lucid nocturnal dreams."
+          }
+        };
+
+        var d = DOSSIERS[e.id];
+        if (d) {
+          return {
+            lore: d.lore,
+            howToWork: d.workWith,
+            manifestation: d.manifestation,
+            timing: "Planetary day/hour of " + e.planet + " (or whenever resonance feels strongest)."
+          };
+        }
+
+        return {
+          lore: e.name + " serves as " + e.rank + " of the " + e.family + " (" + e.familyTitle + "), embodying " + e.domains.join(", ").toLowerCase() + ".",
+          howToWork: "Focus on " + e.domains.slice(0, 2).join(" and ").toLowerCase() + " during quiet meditation with their sigil and Enn.",
+          manifestation: "Often experienced through subtle shifts in atmosphere, vivid dreams, and synchronicities aligned with " + e.element + " and " + e.planet + ".",
+          timing: "Planetary hour/day of " + e.planet + "."
+        };
+      }
+
+      /* ============================================================
+         4. STORAGE, STATE & UTILITIES
+         ============================================================ */
+      var STORAGE_KEYS = {
+        chronicle: "dukante_chronicle_v1",
+        notes: "dukante_notes_v1",
+        trials: "dukante_trials_v1"
+      };
+
+      function safeReadJSON(key, fallback) {
+        try {
+          var raw = window.localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeWriteJSON(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {}
+      }
+
+      var state = {
+        activeTab: "altar",
+        selectedId: "satan",
+        charge: 0,
+        chantCount: 0,
+        chantGoal: 9,
+        attuned: false,
+        grimoireQuery: "",
+        grimoireFilter: "All",
+        grimoireFamily: "All",
+        ritualFilter: "All",
+        expandedRitualId: null,
+        audioOn: false,
+        trialMode: "sigil",
+        trialCurrent: null,
+        trialAnswered: false,
+        trialSelectedId: null,
+        trialStats: safeReadJSON(STORAGE_KEYS.trials, { score: 0, streak: 0, best: 0 })
+      };
+
+      function getEntity(id) {
+        for (var i = 0; i < ENTITIES.length; i++) {
+          if (ENTITIES[i].id === id) return ENTITIES[i];
+        }
+        return ENTITIES[0];
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function getRankTitle(score) {
+        if (score >= 30) return "Magus";
+        if (score >= 16) return "Adept";
+        if (score >= 6) return "Seeker";
+        return "Neophyte";
+      }
+
+      var toastTimer = null;
+      function showToast(msg) {
+        var el = document.getElementById("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove("show");
+        }, 2200);
+      }
+
+      function copyEnnText(enn) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(enn).then(function () {
+              showToast("Enn Copied");
+            }, function () {
+              fallbackCopy(enn);
+            });
+          } else {
+            fallbackCopy(enn);
+          }
+        } catch (err) {
+          fallbackCopy(enn);
+        }
+      }
+
+      function fallbackCopy(text) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast("Enn Copied");
+        } catch (err) {
+          showToast("Could not copy");
+        }
+      }
+
+      function renderSigilSVG(entity, strokeColor) {
+        var color = strokeColor || "#e5c675";
+        return (
+          '<svg viewBox="0 0 120 120" width="100%" height="100%" fill="none" stroke="' + color + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+          entity.sigil +
+          '</svg>'
+        );
+      }
+
+      /* ============================================================
+         5. PROCEDURAL WEB AUDIO SOUNDSCAPE
+         ============================================================ */
+      var audioCtx = null;
+      var droneGain = null;
+      var droneOsc1 = null;
+      var droneOsc2 = null;
+
+      function ensureAudioCtx() {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") {
+          try { audioCtx.resume(); } catch (e) {}
+        }
+        return audioCtx;
+      }
+
+      function toggleDrone() {
+        try {
+          var ctx = ensureAudioCtx();
+          if (!ctx) {
+            showToast("Audio not supported");
+            return;
+          }
+          if (!state.audioOn) {
+            droneGain = ctx.createGain();
+            droneGain.gain.setValueAtTime(0.001, ctx.currentTime);
+            droneGain.gain.exponentialRampToValueAtTime(0.06, ctx.currentTime + 1.4);
+
+            droneOsc1 = ctx.createOscillator();
+            droneOsc1.type = "sine";
+            droneOsc1.frequency.setValueAtTime(55, ctx.currentTime);
+
+            droneOsc2 = ctx.createOscillator();
+            droneOsc2.type = "triangle";
+            droneOsc2.frequency.setValueAtTime(82.41, ctx.currentTime);
+
+            var filter = ctx.createBiquadFilter();
+            filter.type = "lowpass";
+            filter.frequency.setValueAtTime(220, ctx.currentTime);
+
+            droneOsc1.connect(filter);
+            droneOsc2.connect(filter);
+            filter.connect(droneGain);
+            droneGain.connect(ctx.destination);
+
+            droneOsc1.start();
+            droneOsc2.start();
+            state.audioOn = true;
+            showToast("Atmosphere Awakened");
+          } else {
+            if (droneGain && ctx) {
+              droneGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5);
+            }
+            setTimeout(function () {
+              try {
+                if (droneOsc1) droneOsc1.stop();
+                if (droneOsc2) droneOsc2.stop();
+              } catch (e) {}
+              droneOsc1 = null;
+              droneOsc2 = null;
+            }, 520);
+            state.audioOn = false;
+            showToast("Silence Restored");
+          }
+          updateAudioUI();
+        } catch (err) {
+          state.audioOn = false;
+          updateAudioUI();
+        }
+      }
+
+      function playChime(freq, duration) {
+        if (!state.audioOn) return;
+        try {
+          var ctx = ensureAudioCtx();
+          if (!ctx) return;
+          var now = ctx.currentTime;
+          var osc = ctx.createOscillator();
+          var harm = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = "sine";
+          harm.type = "triangle";
+          osc.frequency.setValueAtTime(freq || 432, now);
+          harm.frequency.setValueAtTime((freq || 432) * 2.01, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.11, now + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration || 1.8));
+          osc.connect(gain);
+          harm.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          harm.start(now);
+          osc.stop(now + (duration || 1.8) + 0.05);
+          harm.stop(now + (duration || 1.8) + 0.05);
+        } catch (e) {}
+      }
+
+      function updateAudioUI() {
+        var btn = document.getElementById("audio-toggle");
+        var lbl = document.getElementById("audio-label");
+        if (btn) btn.classList.toggle("active", state.audioOn);
+        if (lbl) lbl.textContent = state.audioOn ? "Drone On" : "Drone Off";
+      }
+
+      /* ============================================================
+         6. CHRONICLE AUTO-LOG
+         ============================================================ */
+      function logToChronicle(entity, type, summary) {
+        var entries = safeReadJSON(STORAGE_KEYS.chronicle, []);
+        entries.unshift({
+          id: "c_" + Date.now(),
+          entityId: entity.id,
+          entityName: entity.name,
+          family: entity.family,
+          type: type,
+          summary: summary,
+          dateStr: new Date().toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
+          note: ""
+        });
+        safeWriteJSON(STORAGE_KEYS.chronicle, entries.slice(0, 80));
+      }
+
+      /* ============================================================
+         7. INTERACTIVE SIGIL-TRACING CANVAS
+         ============================================================ */
+      function bindTraceCanvas() {
+        var canvas = document.getElementById("sigil-trace-canvas");
+        if (!canvas || !canvas.getContext) return;
+        var ctx = canvas.getContext("2d");
+        var dpr = window.devicePixelRatio || 1;
+        var size = 290;
+        canvas.width = size * dpr;
+        canvas.height = size * dpr;
+        ctx.scale(dpr, dpr);
+
+        var drawing = false;
+        var lastX = 0;
+        var lastY = 0;
+
+        function getPos(e) {
+          var rect = canvas.getBoundingClientRect();
+          var clientX = e.touches ? e.touches[0].clientX : e.clientX;
+          var clientY = e.touches ? e.touches[0].clientY : e.clientY;
+          return {
+            x: (clientX - rect.left) * (size / rect.width),
+            y: (clientY - rect.top) * (size / rect.height)
+          };
+        }
+
+        function start(e) {
+          e.preventDefault();
+          drawing = true;
+          var p = getPos(e);
+          lastX = p.x;
+          lastY = p.y;
+        }
+
+        function move(e) {
+          if (!drawing) return;
+          e.preventDefault();
+          var p = getPos(e);
+          var dist = Math.hypot(p.x - lastX, p.y - lastY);
+          if (dist < 2) return;
+
+          ctx.strokeStyle = "rgba(229, 198, 117, 0.85)";
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = "round";
+          ctx.shadowColor = "#b91c1c";
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.moveTo(lastX, lastY);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+
+          lastX = p.x;
+          lastY = p.y;
+
+          if (state.charge < 100) {
+            state.charge = Math.min(100, Math.round(state.charge + dist * 0.16));
+            var fill = document.getElementById("charge-fill");
+            var label = document.getElementById("charge-pct");
+            if (fill) fill.style.width = state.charge + "%";
+            if (label) label.textContent = state.charge + "%";
+
+            if (state.charge >= 100) {
+              playChime(528, 2.2);
+              pulseAltar();
+              showToast("Sigil Charged — 100%");
+              checkAttunement();
+            }
+          }
+        }
+
+        function end() { drawing = false; }
+
+        canvas.addEventListener("pointerdown", start);
+        canvas.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", end);
+        canvas.addEventListener("touchstart", start, { passive: false });
+        canvas.addEventListener("touchmove", move, { passive: false });
+        canvas.addEventListener("touchend", end);
+      }
+
+      function pulseAltar() {
+        var ring = document.getElementById("altar-pulse-ring");
+        if (!ring) return;
+        ring.classList.remove("pulsing");
+        void ring.offsetWidth;
+        ring.classList.add("pulsing");
+      }
+
+      function checkAttunement() {
+        if (!state.attuned && state.charge >= 100 && state.chantCount >= state.chantGoal) {
+          state.attuned = true;
+          var ent = getEntity(state.selectedId);
+          playChime(396, 3.2);
+          logToChronicle(ent, "Invocation Attuned", "Charged sigil & chanted " + ent.enn);
+          showToast(ent.name + " Attuned");
+          renderApp();
+        }
+      }
+
+      /* ============================================================
+         8. VIEW RENDERERS (ALL TOP-LEVEL, CLEANLY CLOSED)
+         ============================================================ */
+      function renderAltarView() {
+        var ent = getEntity(state.selectedId);
+        var stripHtml = ENTITIES.map(function (e) {
+          return (
+            '<button type="button" class="entity-pill ' + (e.id === state.selectedId ? "active" : "") + '" data-action="select-entity" data-entity-id="' + e.id + '">' +
+              escapeHtml(e.name) + ' <span style="opacity:0.55;font-size:9px;">• ' + escapeHtml(e.family.replace(" Family", "")) + '</span>' +
+            '</button>'
+          );
+        }).join("");
+
+        var pipsHtml = "";
+        for (var i = 0; i < state.chantGoal; i++) {
+          pipsHtml += '<span class="chant-pip ' + (i < state.chantCount ? "lit" : "") + '"></span>';
+        }
+
+        var whisperHtml = state.attuned
+          ? (
+            '<div class="whisper-box text-center stack-sm">' +
+              '<div class="eyebrow">' + escapeHtml(ent.name) + ' Speaks</div>' +
+              '<p style="font-size:17px;font-style:italic;color:#f5ebd6;line-height:1.55;">“' + escapeHtml(ent.whisper) + '”</p>' +
+              '<div class="text-muted font-ui" style="font-size:11px;">Recorded automatically in your Chronicle</div>' +
+            '</div>'
+          )
+          : '';
+
+        return (
+          '<div class="stack-md fade-in">' +
+            '<div class="entity-strip">' + stripHtml + '</div>' +
+            '<div class="text-center">' +
+              '<div class="eyebrow">' + escapeHtml(ent.family) + ' • ' + escapeHtml(ent.rank) + ' • ' + escapeHtml(ent.planet) + ' • ' + escapeHtml(ent.element) + '</div>' +
+              '<h2 class="heading-xl" style="margin-top:2px;">' + escapeHtml(ent.name) + '</h2>' +
+            '</div>' +
+            '<div class="altar-stage ' + (state.attuned ? "attuned" : "") + '">' +
+              '<div id="altar-pulse-ring" class="altar-pulse-ring"></div>' +
+              '<svg class="altar-ring-svg" viewBox="0 0 290 290" fill="none" stroke="#c9a24b" stroke-width="0.9">' +
+                '<circle cx="145" cy="145" r="136" stroke-dasharray="4 5"/>' +
+                '<circle cx="145" cy="145" r="118"/>' +
+                '<circle cx="145" cy="145" r="98" stroke-dasharray="2 6"/>' +
+              '</svg>' +
+              '<div class="altar-sigil-wrap">' + renderSigilSVG(ent, state.attuned ? "#f3dc8a" : "#c9a24b") + '</div>' +
+              '<canvas id="sigil-trace-canvas" aria-label="Trace sigil with finger to charge"></canvas>' +
+            '</div>' +
+            '<div class="panel-soft stack-sm" style="padding:12px 14px;">' +
+              '<div class="row-between font-ui" style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;">' +
+                '<span class="text-muted">Trace Sigil with Finger</span>' +
+                '<span id="charge-pct" class="text-brass">' + state.charge + '%</span>' +
+              '</div>' +
+              '<div class="charge-track"><div id="charge-fill" class="charge-fill" style="width:' + state.charge + '%;"></div></div>' +
+            '</div>' +
+            '<div class="panel stack-sm text-center" style="padding:16px;">' +
+              '<div class="eyebrow">Sacred Enn</div>' +
+              '<div class="enn-phrase">“' + escapeHtml(ent.enn) + '”</div>' +
+              '<div class="text-muted" style="font-size:13px;font-style:italic;">' + escapeHtml(ent.phonetic) + '</div>' +
+              '<div class="chant-pips">' + pipsHtml + '</div>' +
+              '<div class="row-between" style="gap:8px;padding-top:6px;">' +
+                '<button type="button" class="btn-brass flex-1" data-action="reset-altar">Clear Circle</button>' +
+                '<button type="button" class="btn-ritual flex-1" data-action="chant-enn">Chant (' + state.chantCount + '/' + state.chantGoal + ')</button>' +
+              '</div>' +
+            '</div>' +
+            whisperHtml +
+          '</div>'
+        );
+      }
+
+      function renderGrimoireView() {
+        var filters = ["All", "Fire", "Water", "Air", "Earth", "Spirit"];
+        var q = state.grimoireQuery.trim().toLowerCase();
+        var notes = safeReadJSON(STORAGE_KEYS.notes, {});
+
+        var filtered = ENTITIES.filter(function (e) {
+          var matchEl = state.grimoireFilter === "All" || e.element === state.grimoireFilter;
+          var matchFam = state.grimoireFamily === "All" || e.family === state.grimoireFamily;
+          var matchQ = !q ||
+            e.name.toLowerCase().indexOf(q) !== -1 ||
+            e.enn.toLowerCase().indexOf(q) !== -1 ||
+            e.family.toLowerCase().indexOf(q) !== -1 ||
+            e.domains.some(function (d) { return d.toLowerCase().indexOf(q) !== -1; });
+          return matchEl && matchFam && matchQ;
+        });
+
+        var filterHtml = filters.map(function (f) {
+          return '<button type="button" class="filter-chip ' + (state.grimoireFilter === f ? "active" : "") + '" data-action="set-grimoire-filter" data-filter="' + f + '">' + f + '</button>';
+        }).join("");
+
+        var familyHtml = FAMILIES.map(function (fam) {
+          var shortLbl = fam === "All" ? "All Families" : fam;
+          return '<button type="button" class="filter-chip ' + (state.grimoireFamily === fam ? "active" : "") + '" data-action="set-grimoire-family" data-family="' + fam + '">' + shortLbl + '</button>';
+        }).join("");
+
+        var listHtml = filtered.map(function (e) {
+          return (
+            '<button type="button" class="panel-soft" style="width:100%;text-align:left;padding:12px;display:flex;align-items:center;gap:12px;" data-action="open-entity-modal" data-entity-id="' + e.id + '">' +
+              '<div class="grimoire-thumb">' + renderSigilSVG(e, "#c9a24b") + '</div>' +
+              '<div style="flex:1;min-width:0;">' +
+                '<div class="row-between">' +
+                  '<span class="font-display text-brass" style="font-size:14px;letter-spacing:0.1em;">' + escapeHtml(e.name) + '</span>' +
+                  '<span class="badge ' + e.element + '">' + escapeHtml(e.element) + '</span>' +
+                '</div>' +
+                '<div class="text-muted font-ui" style="font-size:11px;margin-top:2px;">' + escapeHtml(e.family) + ' • ' + escapeHtml(e.rank) + ' • ' + escapeHtml(e.planet) + (notes[e.id] ? ' • ✦ Noted' : '') + '</div>' +
+                '<div style="font-size:13px;color:#d6c7ae;margin-top:2px;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">“' + escapeHtml(e.enn) + '”</div>' +
+              '</div>' +
+            '</button>'
+          );
+        }).join("");
+
+        return (
+          '<div class="stack-md fade-in">' +
+            '<div>' +
+              '<h2 class="heading-xl" style="font-size:20px;">Dukanté Codex</h2>' +
+              '<p class="text-muted" style="font-size:14px;font-style:italic;">' + filtered.length + ' of ' + ENTITIES.length + ' spirits across the 9 Dukanté Families.</p>' +
+            '</div>' +
+            '<input id="grimoire-search" type="text" class="input-box" value="' + escapeHtml(state.grimoireQuery) + '" placeholder="Search by name, Enn, family, or domain..." />' +
+            '<div class="filter-row">' + filterHtml + '</div>' +
+            '<div class="filter-row">' + familyHtml + '</div>' +
+            '<div class="stack-sm">' + listHtml + '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderRitualsView() {
+        var levels = ["All", "Simple", "Intermediate", "Elaborate"];
+        var filterHtml = levels.map(function (lvl) {
+          return '<button type="button" class="filter-chip ' + (state.ritualFilter === lvl ? "active" : "") + '" data-action="set-ritual-filter" data-level="' + lvl + '">' + lvl + '</button>';
+        }).join("");
+
+        var filtered = RITUALS.filter(function (r) {
+          return state.ritualFilter === "All" || r.level === state.ritualFilter;
+        });
+
+        var cardsHtml = filtered.map(function (r) {
+          var isExp = state.expandedRitualId === r.id;
+          var bodyHtml = "";
+          if (isExp) {
+            var matHtml = r.materials.map(function (m) {
+              return '<span class="badge" style="text-transform:none;letter-spacing:0.02em;">' + escapeHtml(m) + '</span>';
+            }).join("");
+            var stepsHtml = r.steps.map(function (s) {
+              return '<li>' + escapeHtml(s) + '</li>';
+            }).join("");
+            bodyHtml =
+              '<div class="stack-sm" style="padding:12px 14px 14px;border-top:1px solid rgba(201,162,75,0.2);">' +
+                '<p style="font-size:14px;color:#e8dcc4;">' + escapeHtml(r.summary) + '</p>' +
+                '<div>' +
+                  '<div class="eyebrow" style="margin-bottom:6px;">Materials</div>' +
+                  '<div class="row-wrap">' + matHtml + '</div>' +
+                '</div>' +
+                '<div>' +
+                  '<div class="eyebrow" style="margin-bottom:6px;">Step-by-Step Guide</div>' +
+                  '<ol class="ritual-step-list">' + stepsHtml + '</ol>' +
+                '</div>' +
+                '<div class="font-ui text-muted" style="font-size:11px;font-style:italic;">Tradition: ' + escapeHtml(r.source) + '</div>' +
+                '<button type="button" class="btn-ritual" style="width:100%;margin-top:4px;" data-action="log-ritual" data-ritual-id="' + r.id + '">Log Ritual to Chronicle</button>' +
+              '</div>';
+          }
+
+          return (
+            '<div class="panel ritual-card ' + (isExp ? "expanded" : "") + '">' +
+              '<button type="button" style="width:100%;text-align:left;padding:14px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;" data-action="toggle-ritual" data-ritual-id="' + r.id + '">' +
+                '<div style="flex:1;min-width:0;">' +
+                  '<div class="row-wrap" style="margin-bottom:4px;">' +
+                    '<span class="badge ' + r.level + '">' + r.level + '</span>' +
+                    '<span class="badge" style="text-transform:none;">' + escapeHtml(r.duration) + '</span>' +
+                  '</div>' +
+                  '<div class="font-display text-brass" style="font-size:14px;letter-spacing:0.09em;">' + escapeHtml(r.title) + '</div>' +
+                  '<div class="font-ui text-muted" style="font-size:11px;margin-top:3px;">' + escapeHtml(r.source) + '</div>' +
+                '</div>' +
+                '<span class="text-brass" style="font-size:16px;flex-shrink:0;">' + (isExp ? "−" : "+") + '</span>' +
+              '</button>' +
+              bodyHtml +
+            '</div>'
+          );
+        }).join("");
+
+        return (
+          '<div class="stack-md fade-in">' +
+            '<div>' +
+              '<h2 class="heading-xl" style="font-size:20px;">Ritual Practices</h2>' +
+              '<p class="text-muted" style="font-size:14px;font-style:italic;">From quiet daily devotion to formal rites, drawn from Demonolatry literature.</p>' +
+            '</div>' +
+            '<div class="filter-row">' + filterHtml + '</div>' +
+            '<div class="stack-sm">' + cardsHtml + '</div>' +
+          '</div>'
+        );
+      }
+
+      function generateTrialQuestion(mode) {
+        var answer = ENTITIES[Math.floor(Math.random() * ENTITIES.length)];
+        var pool = ENTITIES.filter(function (e) { return e.id !== answer.id; });
+        for (var i = pool.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+        }
+        var choices = [answer, pool[0], pool[1], pool[2]];
+        for (var k = choices.length - 1; k > 0; k--) {
+          var m = Math.floor(Math.random() * (k + 1));
+          var tmp = choices[k]; choices[k] = choices[m]; choices[m] = tmp;
+        }
+        var famChoices = [];
+        if (mode === "family") {
+          famChoices = [answer.family];
+          var famPool = FAMILIES.filter(function (f) { return f !== "All" && f !== answer.family; });
+          for (var fi = famPool.length - 1; fi > 0; fi--) {
+            var fj = Math.floor(Math.random() * (fi + 1));
+            var ft = famPool[fi]; famPool[fi] = famPool[fj]; famPool[fj] = ft;
+          }
+          famChoices.push(famPool[0], famPool[1], famPool[2]);
+          famChoices.sort();
+        }
+        return { mode: mode, answerId: answer.id, choices: choices, famChoices: famChoices };
+      }
+
+      function renderTrialsView() {
+        if (!state.trialCurrent || state.trialCurrent.mode !== state.trialMode) {
+          state.trialCurrent = generateTrialQuestion(state.trialMode);
+          state.trialAnswered = false;
+          state.trialSelectedId = null;
+        }
+        var q = state.trialCurrent;
+        var target = getEntity(q.answerId);
+        var rank = getRankTitle(state.trialStats.score);
+
+        var promptHtml = "";
+        if (q.mode === "sigil") {
+          promptHtml =
+            '<div class="eyebrow">Identify the Seal</div>' +
+            '<div style="width:150px;height:150px;margin:12px auto 0;padding:14px;border-radius:999px;border:1px solid var(--brass-dim);background:radial-gradient(circle, rgba(127,29,29,0.28), #070508);">' +
+              renderSigilSVG(target, "#e5c675") +
+            '</div>';
+        } else if (q.mode === "enn") {
+          promptHtml =
+            '<div class="eyebrow">Which Spirit Answers This Enn?</div>' +
+            '<div class="enn-phrase" style="margin:18px 0 6px;">“' + escapeHtml(target.enn.replace(new RegExp(target.name.replace(/'/g, ""), "gi"), "••••••")) + '”</div>' +
+            '<div class="text-muted" style="font-size:13px;font-style:italic;">' + escapeHtml(target.family) + ' • ' + escapeHtml(target.domains.slice(0, 2).join(" • ")) + '</div>';
+        } else if (q.mode === "family") {
+          promptHtml =
+            '<div class="eyebrow">Dukanté Family Correspondence</div>' +
+            '<div class="heading-xl" style="margin-top:12px;">' + escapeHtml(target.name) + '</div>' +
+            '<div class="text-muted" style="font-size:13px;margin-top:4px;">' + escapeHtml(target.rank) + ' • ' + escapeHtml(target.element) + '</div>';
+        } else {
+          promptHtml =
+            '<div class="eyebrow">Elemental Correspondence</div>' +
+            '<div class="heading-xl" style="margin-top:12px;">' + escapeHtml(target.name) + '</div>' +
+            '<div class="text-muted" style="font-size:13px;margin-top:4px;">' + escapeHtml(target.family) + ' • ' + escapeHtml(target.rank) + '</div>';
+        }
+
+        var optionsHtml = "";
+        if (q.mode === "element") {
+          ["Fire", "Water", "Air", "Earth", "Spirit"].forEach(function (el) {
+            var cls = "";
+            if (state.trialAnswered) {
+              if (el === target.element) cls = "correct";
+              else if (el === state.trialSelectedId) cls = "wrong";
+            }
+            optionsHtml += '<button type="button" class="trial-option ' + cls + '" data-action="answer-trial" data-choice="' + el + '">' + el + '</button>';
+          });
+        } else if (q.mode === "family") {
+          q.famChoices.forEach(function (fc) {
+            var cls = "";
+            if (state.trialAnswered) {
+              if (fc === target.family) cls = "correct";
+              else if (fc === state.trialSelectedId) cls = "wrong";
+            }
+            optionsHtml += '<button type="button" class="trial-option ' + cls + '" data-action="answer-trial" data-choice="' + fc + '">' + fc + '</button>';
+          });
+        } else {
+          q.choices.forEach(function (c) {
+            var cls = "";
+            if (state.trialAnswered) {
+              if (c.id === target.id) cls = "correct";
+              else if (c.id === state.trialSelectedId) cls = "wrong";
+            }
+            optionsHtml += '<button type="button" class="trial-option ' + cls + '" data-action="answer-trial" data-choice="' + c.id + '">' + escapeHtml(c.name) + '</button>';
+          });
+        }
+
+        return (
+          '<div class="stack-md fade-in">' +
+            '<div class="panel-soft row-between" style="padding:12px 14px;">' +
+              '<div>' +
+                '<div class="eyebrow">Initiation Rank</div>' +
+                '<div class="font-display text-brass" style="font-size:15px;">' + rank + '</div>' +
+              '</div>' +
+              '<div class="text-center">' +
+                '<div class="eyebrow">Attuned</div>' +
+                '<div class="font-display" style="font-size:15px;">' + state.trialStats.score + '</div>' +
+              '</div>' +
+              '<div class="text-center">' +
+                '<div class="eyebrow">Streak</div>' +
+                '<div class="font-display" style="font-size:15px;">' + state.trialStats.streak + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="filter-row">' +
+              '<button type="button" class="filter-chip ' + (state.trialMode === "sigil" ? "active" : "") + '" data-action="set-trial-mode" data-mode="sigil">Sigils</button>' +
+              '<button type="button" class="filter-chip ' + (state.trialMode === "enn" ? "active" : "") + '" data-action="set-trial-mode" data-mode="enn">Enns</button>' +
+              '<button type="button" class="filter-chip ' + (state.trialMode === "element" ? "active" : "") + '" data-action="set-trial-mode" data-mode="element">Elements</button>' +
+              '<button type="button" class="filter-chip ' + (state.trialMode === "family" ? "active" : "") + '" data-action="set-trial-mode" data-mode="family">Families</button>' +
+            '</div>' +
+            '<div class="panel text-center" style="padding:20px 16px;">' + promptHtml + '</div>' +
+            '<div class="stack-sm">' + optionsHtml + '</div>' +
+            (state.trialAnswered ? '<button type="button" class="btn-ritual" style="width:100%;" data-action="next-trial">Next Trial</button>' : '') +
+          '</div>'
+        );
+      }
+
+      function renderChronicleView() {
+        var entries = safeReadJSON(STORAGE_KEYS.chronicle, []);
+        if (!Array.isArray(entries) || entries.length === 0) {
+          return (
+            '<div class="fade-in text-center" style="padding:60px 18px;">' +
+              '<div style="width:52px;height:52px;border-radius:999px;border:1px solid var(--brass-dim);margin:0 auto 14px;display:flex;align-items:center;justify-content:center;color:var(--brass);">✦</div>' +
+              '<h2 class="heading-lg">The Chronicle Awaits</h2>' +
+              '<p class="text-muted" style="font-size:15px;font-style:italic;margin-top:6px;">Complete a sigil charge and 9-fold Enn chant at the Altar to record your first working here.</p>' +
+            '</div>'
+          );
+        }
+
+        var itemsHtml = entries.map(function (entry) {
+          return (
+            '<div class="panel stack-sm" style="padding:14px;">' +
+              '<div class="row-between" style="align-items:flex-start;">' +
+                '<div style="min-width:0;">' +
+                  '<div class="eyebrow" style="font-size:9px;">' + escapeHtml(entry.type || "Working") + ' • ' + escapeHtml(entry.family || "") + '</div>' +
+                  '<div class="font-display text-brass" style="font-size:15px;letter-spacing:0.08em;margin-top:2px;">' + escapeHtml(entry.entityName || "Untitled") + '</div>' +
+                  '<div class="font-ui text-muted" style="font-size:11px;margin-top:2px;">' + escapeHtml(entry.dateStr || "") + '</div>' +
+                '</div>' +
+                '<button type="button" class="btn-ghost" style="color:#fca5a5;font-size:11px;" data-action="delete-chronicle" data-entry-id="' + escapeHtml(entry.id) + '">Remove</button>' +
+              '</div>' +
+              '<p style="font-size:13.5px;color:#d6c7ae;font-style:italic;">' + escapeHtml(entry.summary || "") + '</p>' +
+              '<textarea id="chron-note-' + escapeHtml(entry.id) + '" rows="2" class="input-box" style="resize:none;font-size:12px;" placeholder="Add reflection notes...">' + escapeHtml(entry.note || "") + '</textarea>' +
+              '<div class="row-between" style="justify-content:flex-end;">' +
+                '<button type="button" class="btn-brass" style="padding:5px 12px;font-size:9px;" data-action="save-chronicle-note" data-entry-id="' + escapeHtml(entry.id) + '">Save Note</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+
+        return (
+          '<div class="stack-md fade-in">' +
+            '<div class="row-between">' +
+              '<h2 class="heading-xl" style="font-size:20px;">Chronicle</h2>' +
+              '<span class="font-ui text-muted" style="font-size:11px;">' + entries.length + ' entr' + (entries.length === 1 ? "y" : "ies") + '</span>' +
+            '</div>' +
+            '<div class="stack-sm">' + itemsHtml + '</div>' +
+          '</div>'
+        );
+      }
+
+      /* ============================================================
+         9. CORE RENDER & ENTITY DETAIL MODAL
+         ============================================================ */
+      function renderApp() {
+        var container = document.getElementById("app-content");
+        if (!container) return;
+        try {
+          var navBtns = document.querySelectorAll(".nav-btn");
+          for (var i = 0; i < navBtns.length; i++) {
+            navBtns[i].classList.toggle("active", navBtns[i].getAttribute("data-tab") === state.activeTab);
+          }
+
+          if (state.activeTab === "altar") {
+            container.innerHTML = renderAltarView();
+            bindTraceCanvas();
+          } else if (state.activeTab === "grimoire") {
+            container.innerHTML = renderGrimoireView();
+          } else if (state.activeTab === "rituals") {
+            container.innerHTML = renderRitualsView();
+          } else if (state.activeTab === "trials") {
+            container.innerHTML = renderTrialsView();
+          } else if (state.activeTab === "chronicle") {
+            container.innerHTML = renderChronicleView();
+          }
+        } catch (err) {
+          container.innerHTML = '<div class="error-box"><strong>Error:</strong> ' + escapeHtml(err && err.message ? err.message : String(err)) + '</div>';
+        }
+      }
+
+      function openEntityModal(id) {
+        var e = getEntity(id);
+        var d = getEntityDossier(e);
+        var notes = safeReadJSON(STORAGE_KEYS.notes, {});
+        var body = document.getElementById("entity-modal-body");
+        if (!body) return;
+
+        body.innerHTML =
+          '<div class="stack-md">' +
+            '<div class="row-between" style="align-items:flex-start;">' +
+              '<div>' +
+                '<div class="eyebrow">' + escapeHtml(e.family) + ' • ' + escapeHtml(e.familyTitle) + '</div>' +
+                '<h3 class="heading-xl" style="font-size:21px;">' + escapeHtml(e.name) + '</h3>' +
+                '<div class="text-muted font-ui" style="font-size:11px;margin-top:2px;">' + escapeHtml(e.rank) + ' • ' + escapeHtml(e.planet) + '</div>' +
+              '</div>' +
+              '<button type="button" class="btn-ghost" data-action="close-entity-modal" aria-label="Close">✕</button>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:14px;">' +
+              '<div style="width:92px;height:92px;padding:10px;border-radius:14px;border:1px solid var(--brass);background:radial-gradient(circle, rgba(127,29,29,0.28), #0b070a);flex-shrink:0;">' + renderSigilSVG(e, "#e5c675") + '</div>' +
+              '<div style="flex:1;min-width:0;">' +
+                '<div class="row-wrap" style="margin-bottom:6px;">' +
+                  '<span class="badge ' + e.element + '">' + escapeHtml(e.element) + '</span>' +
+                  '<span class="badge family-badge">' + escapeHtml(e.planet) + '</span>' +
+                '</div>' +
+                '<div class="enn-phrase" style="font-size:13.5px;">“' + escapeHtml(e.enn) + '”</div>' +
+                '<div class="text-muted" style="font-size:12px;font-style:italic;margin-top:2px;">' + escapeHtml(e.phonetic) + '</div>' +
+                '<button type="button" class="btn-brass" style="padding:5px 12px;margin-top:8px;font-size:9px;" data-action="copy-enn" data-entity-id="' + e.id + '">Copy Enn</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="dossier-section stack-sm">' +
+              '<div class="eyebrow">Lore &amp; Essence</div>' +
+              '<p style="font-size:14.5px;color:var(--parchment);line-height:1.58;">' + escapeHtml(d.lore) + '</p>' +
+            '</div>' +
+            '<div class="dossier-section stack-sm">' +
+              '<div class="eyebrow">How to Work With Them</div>' +
+              '<p style="font-size:14.5px;color:var(--parchment);line-height:1.58;">' + escapeHtml(d.howToWork) + '</p>' +
+            '</div>' +
+            '<div class="dossier-section stack-sm">' +
+              '<div class="eyebrow">Speculated Personification &amp; Manifestation</div>' +
+              '<p style="font-size:14.5px;color:#e2d4bc;line-height:1.58;font-style:italic;">' + escapeHtml(d.manifestation) + '</p>' +
+            '</div>' +
+            '<div class="panel-soft stack-sm" style="padding:12px;font-size:13.5px;">' +
+              '<div><strong class="text-brass">Domains:</strong> ' + escapeHtml(e.domains.join(", ")) + '</div>' +
+              '<div><strong class="text-brass">Offerings:</strong> ' + escapeHtml(e.offerings) + '</div>' +
+              '<div><strong class="text-brass">Timing:</strong> ' + escapeHtml(d.timing) + '</div>' +
+            '</div>' +
+            '<div class="whisper-box text-center" style="padding:12px 14px;">' +
+              '<div class="eyebrow" style="margin-bottom:4px;">Whisper</div>' +
+              '<p style="font-size:15px;font-style:italic;color:#f5ebd6;">“' + escapeHtml(e.whisper) + '”</p>' +
+            '</div>' +
+            '<div class="dossier-section">' +
+              '<label class="eyebrow" style="display:block;margin-bottom:6px;">Personal Notes (Auto-Saved)</label>' +
+              '<textarea id="modal-entity-note" rows="3" class="input-box" style="resize:none;font-size:12px;" data-entity-id="' + e.id + '" placeholder="Record your personal gnosis with ' + escapeHtml(e.name) + '...">' + escapeHtml(notes[e.id] || "") + '</textarea>' +
+            '</div>' +
+            '<div class="row-between" style="gap:8px;">' +
+              '<button type="button" class="btn-brass flex-1" data-action="save-entity-note" data-entity-id="' + e.id + '">Save Note</button>' +
+              '<button type="button" class="btn-ritual flex-1" data-action="bring-to-altar" data-entity-id="' + e.id + '">Bring to Altar</button>' +
+            '</div>' +
+          '</div>';
+
+        var modal = document.getElementById("entity-modal");
+        if (modal) modal.classList.add("open");
+      }
+
+      /* ============================================================
+         10. EMBER PARTICLES
+         ============================================================ */
+      function initEmbers() {
+        var canvas = document.getElementById("ember-canvas");
+        if (!canvas || !canvas.getContext) return;
+        var ctx = canvas.getContext("2d");
+        var particles = [];
+
+        function resize() {
+          canvas.width = window.innerWidth || 390;
+          canvas.height = window.innerHeight || 844;
+          var count = Math.min(48, Math.max(20, Math.floor(canvas.width / 12)));
+          particles = [];
+          for (var i = 0; i < count; i++) {
+            particles.push({
+              x: Math.random() * canvas.width,
+              y: Math.random() * canvas.height,
+              r: Math.random() * 1.8 + 0.5,
+              vy: Math.random() * 0.45 + 0.15,
+              vx: (Math.random() - 0.5) * 0.25,
+              alpha: Math.random() * 0.5 + 0.15,
+              isGold: Math.random() > 0.55
+            });
+          }
+        }
+
+        function tick() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          for (var i = 0; i < particles.length; i++) {
+            var p = particles[i];
+            p.y -= p.vy;
+            p.x += p.vx;
+            if (p.y < -10) {
+              p.y = canvas.height + 10;
+              p.x = Math.random() * canvas.width;
+            }
+            ctx.fillStyle = p.isGold
+              ? "rgba(229, 198, 117, " + p.alpha.toFixed(2) + ")"
+              : "rgba(185, 28, 28, " + (p.alpha * 0.9).toFixed(2) + ")";
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          if (window.requestAnimationFrame) window.requestAnimationFrame(tick);
+        }
+
+        window.addEventListener("resize", resize);
+        resize();
+        tick();
+      }
+
+      /* ============================================================
+         11. EVENT DELEGATION & SAFE BOOTSTRAP
+         ============================================================ */
+      function handleClick(e) {
+        var target = e.target.closest("[data-action]");
+        if (!target) return;
+        var action = target.getAttribute("data-action");
+
+        if (action === "toggle-audio") { toggleDrone(); return; }
+
+        if (action === "nav") {
+          state.activeTab = target.getAttribute("data-tab") || "altar";
+          renderApp();
+          window.scrollTo(0, 0);
+          return;
+        }
+
+        if (action === "select-entity") {
+          state.selectedId = target.getAttribute("data-entity-id");
+          state.charge = 0;
+          state.chantCount = 0;
+          state.attuned = false;
+          renderApp();
+          return;
+        }
+
+        if (action === "reset-altar") {
+          state.charge = 0;
+          state.chantCount = 0;
+          state.attuned = false;
+          renderApp();
+          showToast("Circle Cleared");
+          return;
+        }
+
+        if (action === "chant-enn") {
+          if (state.chantCount < state.chantGoal) {
+            state.chantCount += 1;
+            pulseAltar();
+            playChime(280 + state.chantCount * 22, 1.3);
+            renderApp();
+            checkAttunement();
+          }
+          return;
+        }
+
+        if (action === "set-grimoire-filter") {
+          state.grimoireFilter = target.getAttribute("data-filter") || "All";
+          renderApp();
+          return;
+        }
+
+        if (action === "set-grimoire-family") {
+          state.grimoireFamily = target.getAttribute("data-family") || "All";
+          renderApp();
+          return;
+        }
+
+        if (action === "open-entity-modal") {
+          openEntityModal(target.getAttribute("data-entity-id"));
+          return;
+        }
+
+        if (action === "close-entity-modal") {
+          var em = document.getElementById("entity-modal");
+          if (em) em.classList.remove("open");
+          return;
+        }
+
+        if (action === "close-modal-backdrop") {
+          if (e.target === target) target.classList.remove("open");
+          return;
+        }
+
+        if (action === "copy-enn") {
+          var copyEnt = getEntity(target.getAttribute("data-entity-id"));
+          copyEnnText(copyEnt.enn);
+          return;
+        }
+
+        if (action === "save-entity-note") {
+          var noteEid = target.getAttribute("data-entity-id");
+          var ta = document.getElementById("modal-entity-note");
+          var notesObj = safeReadJSON(STORAGE_KEYS.notes, {});
+          if (ta && ta.value.trim()) notesObj[noteEid] = ta.value.trim();
+          else delete notesObj[noteEid];
+          safeWriteJSON(STORAGE_KEYS.notes, notesObj);
+          showToast("Note Saved");
+          if (state.activeTab === "grimoire") renderApp();
+          return;
+        }
+
+        if (action === "bring-to-altar") {
+          state.selectedId = target.getAttribute("data-entity-id");
+          state.charge = 0;
+          state.chantCount = 0;
+          state.attuned = false;
+          state.activeTab = "altar";
+          var modalEl = document.getElementById("entity-modal");
+          if (modalEl) modalEl.classList.remove("open");
+          renderApp();
+          window.scrollTo(0, 0);
+          return;
+        }
+
+        if (action === "set-ritual-filter") {
+          state.ritualFilter = target.getAttribute("data-level") || "All";
+          renderApp();
+          return;
+        }
+
+        if (action === "toggle-ritual") {
+          var rid = target.getAttribute("data-ritual-id");
+          state.expandedRitualId = state.expandedRitualId === rid ? null : rid;
+          renderApp();
+          return;
+        }
+
+        if (action === "log-ritual") {
+          var rTargetId = target.getAttribute("data-ritual-id");
+          var found = null;
+          for (var ri = 0; ri < RITUALS.length; ri++) {
+            if (RITUALS[ri].id === rTargetId) { found = RITUALS[ri]; break; }
+          }
+          if (found) {
+            logToChronicle(
+              { id: found.id, name: found.title, family: found.level + " Rite" },
+              "Ritual",
+              "Performed (" + found.duration + ") — " + found.source
+            );
+            showToast("Ritual Logged to Chronicle");
+          }
+          return;
+        }
+
+        if (action === "set-trial-mode") {
+          state.trialMode = target.getAttribute("data-mode") || "sigil";
+          state.trialCurrent = generateTrialQuestion(state.trialMode);
+          state.trialAnswered = false;
+          state.trialSelectedId = null;
+          renderApp();
+          return;
+        }
+
+        if (action === "answer-trial") {
+          if (state.trialAnswered || !state.trialCurrent) return;
+          var choice = target.getAttribute("data-choice");
+          var targetEnt = getEntity(state.trialCurrent.answerId);
+          var isCorrect = state.trialCurrent.mode === "element"
+            ? choice === targetEnt.element
+            : (state.trialCurrent.mode === "family" ? choice === targetEnt.family : choice === targetEnt.id);
+
+          state.trialAnswered = true;
+          state.trialSelectedId = choice;
+          if (isCorrect) {
+            state.trialStats.score += 1;
+            state.trialStats.streak += 1;
+            if (state.trialStats.streak > state.trialStats.best) state.trialStats.best = state.trialStats.streak;
+            playChime(528, 1.4);
+            showToast("Resonance Confirmed");
+          } else {
+            state.trialStats.streak = 0;
+            playChime(196, 1.0);
+            var correctLabel = state.trialCurrent.mode === "element" ? targetEnt.element : (state.trialCurrent.mode === "family" ? targetEnt.family : targetEnt.name);
+            showToast("Answer: " + correctLabel);
+          }
+          safeWriteJSON(STORAGE_KEYS.trials, state.trialStats);
+          renderApp();
+          return;
+        }
+
+        if (action === "next-trial") {
+          state.trialCurrent = generateTrialQuestion(state.trialMode);
+          state.trialAnswered = false;
+          state.trialSelectedId = null;
+          renderApp();
+          return;
+        }
+
+        if (action === "save-chronicle-note") {
+          var cid = target.getAttribute("data-entry-id");
+          var cInput = document.getElementById("chron-note-" + cid);
+          if (!cInput) return;
+          var list = safeReadJSON(STORAGE_KEYS.chronicle, []).map(function (item) {
+            return item.id === cid ? Object.assign({}, item, { note: cInput.value.trim() }) : item;
+          });
+          safeWriteJSON(STORAGE_KEYS.chronicle, list);
+          showToast("Observation Saved");
+          return;
+        }
+
+        if (action === "delete-chronicle") {
+          var did = target.getAttribute("data-entry-id");
+          var filtered = safeReadJSON(STORAGE_KEYS.chronicle, []).filter(function (item) {
+            return item.id !== did;
+          });
+          safeWriteJSON(STORAGE_KEYS.chronicle, filtered);
+          renderApp();
+          showToast("Entry Removed");
+        }
+      }
+
+      function handleInput(e) {
+        if (e.target && e.target.id === "grimoire-search") {
+          state.grimoireQuery = e.target.value;
+          var pos = e.target.selectionStart || state.grimoireQuery.length;
+          renderApp();
+          var next = document.getElementById("grimoire-search");
+          if (next) {
+            next.focus();
+            try { next.setSelectionRange(pos, pos); } catch (err) {}
+          }
+          return;
+        }
+        if (e.target && e.target.id === "modal-entity-note") {
+          var eid = e.target.getAttribute("data-entity-id");
+          if (eid) {
+            var allNotes = safeReadJSON(STORAGE_KEYS.notes, {});
+            if (e.target.value.trim()) allNotes[eid] = e.target.value.trim();
+            else delete allNotes[eid];
+            safeWriteJSON(STORAGE_KEYS.notes, allNotes);
+          }
+        }
+      }
+
+      function init() {
+        try {
+          document.addEventListener("click", handleClick);
+          document.addEventListener("input", handleInput);
+          initEmbers();
+          renderApp();
+        } catch (err) {
+          var c = document.getElementById("app-content");
+          if (c) c.innerHTML = '<div class="error-box"><strong>Startup Error:</strong> ' + escapeHtml(err && err.message ? err.message : String(err)) + '</div>';
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
